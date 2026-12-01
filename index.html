@@ -2,556 +2,163 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#070b16">
-  <title>WHAT IF? | Alternate Reality Simulator</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800&display=swap');
-
-    :root {
-      --bg: #070b16;
-      --panel: rgba(12, 19, 36, .91);
-      --panel2: rgba(18, 29, 51, .92);
-      --line: rgba(142, 180, 255, .18);
-      --text: #edf4ff;
-      --muted: #9aaac5;
-      --cyan: #65e6ff;
-      --blue: #648cff;
-      --purple: #b48aff;
-      --green: #72e5b0;
-      --red: #ff8295;
-      --gold: #ffd27a;
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(ellipse at 50% 0%, #17284b 0%, #090f20 48%, #050811 100%);
-      color: var(--text);
-      font-family: "DM Sans", sans-serif;
-    }
-    button, textarea { font: inherit; }
-    button { cursor: pointer; }
-    .hidden { display: none !important; }
-
-    #home {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 34px 18px;
-      position: relative;
-      overflow: hidden;
-    }
-    #home::before, #home::after {
-      content: "";
-      position: absolute;
-      width: 420px;
-      height: 420px;
-      border-radius: 50%;
-      filter: blur(100px);
-      opacity: .17;
-      pointer-events: none;
-    }
-    #home::before { background: #367dff; top: -200px; left: -130px; }
-    #home::after { background: #a24dff; bottom: -240px; right: -120px; }
-
-    .home-card {
-      position: relative;
-      z-index: 1;
-      width: min(850px, 100%);
-      padding: clamp(24px, 5vw, 54px);
-      border: 1px solid var(--line);
-      border-radius: 26px;
-      background: rgba(9, 15, 30, .78);
-      box-shadow: 0 25px 100px rgba(0,0,0,.35);
-      backdrop-filter: blur(20px);
-    }
-    .eyebrow {
-      color: var(--cyan);
-      font: 600 11px "Orbitron", sans-serif;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-    }
-    h1 {
-      margin: 17px 0 8px;
-      font: 800 clamp(42px, 8vw, 76px) "Orbitron", sans-serif;
-      letter-spacing: -3px;
-      line-height: 1.05;
-    }
-    h1 span {
-      background: linear-gradient(100deg, #fff, #72ddff 48%, #b18aff);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-    .subtitle {
-      max-width: 650px;
-      color: var(--muted);
-      line-height: 1.7;
-      font-size: 16px;
-    }
-    .question-label {
-      display: block;
-      margin: 30px 0 10px;
-      color: #dce9ff;
-      font-weight: 600;
-    }
-    #questionInput {
-      width: 100%;
-      min-height: 125px;
-      resize: vertical;
-      padding: 18px;
-      border-radius: 15px;
-      border: 1px solid rgba(126, 171, 255, .28);
-      outline: none;
-      background: rgba(4, 10, 23, .8);
-      color: white;
-      font-size: 16px;
-      line-height: 1.6;
-      transition: .2s;
-    }
-    #questionInput:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(101,230,255,.09);
-    }
-    #questionInput::placeholder { color: #71809c; }
-
-    .examples {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 14px 0 22px;
-    }
-    .example {
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      padding: 8px 12px;
-      color: #b8c9e6;
-      background: rgba(22, 36, 63, .55);
-      font-size: 12px;
-    }
-    .example:hover { border-color: var(--cyan); color: white; }
-
-    .primary-btn {
-      border: 0;
-      border-radius: 12px;
-      padding: 14px 22px;
-      color: #06101b;
-      background: linear-gradient(100deg, #72e8ff, #a5a0ff);
-      font-weight: 800;
-      box-shadow: 0 8px 30px rgba(89, 185, 255, .18);
-    }
-    .primary-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    .primary-btn:disabled { opacity: .55; cursor: wait; transform: none; }
-    .small-note { color: #8191ad; font-size: 12px; margin-top: 14px; line-height: 1.6; }
-
-    #loading {
-      position: fixed;
-      inset: 0;
-      z-index: 20;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-      background: rgba(3, 7, 16, .94);
-      text-align: center;
-    }
-    .loader-ring {
-      width: 65px;
-      height: 65px;
-      border: 3px solid rgba(101,230,255,.15);
-      border-top-color: var(--cyan);
-      border-right-color: var(--purple);
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin: 0 auto 22px;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    #loadingTitle { font: 600 17px "Orbitron", sans-serif; }
-    #loadingMessage { color: var(--muted); margin-top: 10px; font-size: 13px; }
-
-    #exploration {
-      position: fixed;
-      inset: 0;
-      overflow: hidden;
-      background: #050b18;
-    }
-    #scene {
-      position: absolute;
-      inset: 0;
-    }
-    #scene canvas { display: block; width: 100%; height: 100%; }
-
-    .hud {
-      position: absolute;
-      z-index: 3;
-      pointer-events: none;
-    }
-    .hud button, .hud .interactive { pointer-events: auto; }
-    .topbar {
-      top: 14px;
-      left: 14px;
-      right: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-    }
-    .glass {
-      background: rgba(7, 13, 27, .78);
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      backdrop-filter: blur(14px);
-      box-shadow: 0 8px 30px rgba(0,0,0,.18);
-    }
-    .world-heading { padding: 12px 15px; max-width: min(520px, 60vw); }
-    #worldTitle {
-      font: 600 14px "Orbitron", sans-serif;
-      letter-spacing: .5px;
-    }
-    #worldDescription {
-      color: #aebdd4;
-      font-size: 11px;
-      margin-top: 6px;
-      line-height: 1.5;
-    }
-    .top-actions { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
-    .hud-btn {
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: rgba(8, 17, 35, .83);
-      color: #e8f3ff;
-      padding: 10px 12px;
-      font-size: 12px;
-    }
-    .hud-btn:hover { border-color: var(--cyan); }
-    .bottom-left {
-      left: 14px;
-      bottom: 14px;
-      max-width: min(330px, calc(100vw - 28px));
-      padding: 12px 14px;
-      color: #b5c5df;
-      font-size: 11px;
-      line-height: 1.7;
-    }
-    .bottom-right {
-      right: 14px;
-      bottom: 14px;
-      display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-    .crosshair {
-      position: absolute;
-      z-index: 2;
-      left: 50%;
-      top: 50%;
-      width: 18px;
-      height: 18px;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      opacity: .8;
-    }
-    .crosshair::before, .crosshair::after {
-      content: "";
-      position: absolute;
-      background: rgba(225,245,255,.9);
-      box-shadow: 0 0 8px var(--cyan);
-    }
-    .crosshair::before { width: 1px; height: 18px; left: 8px; }
-    .crosshair::after { height: 1px; width: 18px; top: 8px; }
-    #interactionHint {
-      position: absolute;
-      z-index: 4;
-      left: 50%;
-      bottom: 100px;
-      transform: translateX(-50%);
-      padding: 10px 16px;
-      color: white;
-      background: rgba(5, 12, 26, .85);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      font-size: 12px;
-      white-space: nowrap;
-      pointer-events: none;
-    }
-
-    .side-panel {
-      position: absolute;
-      z-index: 5;
-      top: 90px;
-      right: 14px;
-      bottom: 82px;
-      width: min(350px, calc(100vw - 28px));
-      padding: 18px;
-      overflow-y: auto;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 17px;
-      backdrop-filter: blur(18px);
-      box-shadow: 0 20px 60px rgba(0,0,0,.35);
-    }
-    .panel-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .panel-head h2 {
-      margin: 0;
-      font: 600 14px "Orbitron", sans-serif;
-    }
-    .close-btn {
-      border: 0;
-      background: transparent;
-      color: #9fb0ca;
-      font-size: 22px;
-    }
-    .panel-section { margin: 16px 0; }
-    .panel-section h3 {
-      margin: 0 0 8px;
-      color: var(--cyan);
-      font: 600 10px "Orbitron", sans-serif;
-      letter-spacing: 1.3px;
-      text-transform: uppercase;
-    }
-    .panel-section p, .panel-section li {
-      color: #c0cde1;
-      font-size: 12px;
-      line-height: 1.65;
-    }
-    .panel-section ul { padding-left: 18px; margin: 7px 0; }
-    .effect-item {
-      margin: 7px 0;
-      padding: 10px;
-      background: rgba(34, 52, 82, .42);
-      border: 1px solid rgba(142,180,255,.1);
-      border-radius: 9px;
-      color: #c7d5eb;
-      font-size: 12px;
-      line-height: 1.5;
-    }
-    .timeline-item {
-      border-left: 2px solid var(--blue);
-      padding: 2px 0 12px 12px;
-      margin-left: 4px;
-      color: #c8d6ec;
-      font-size: 12px;
-      line-height: 1.55;
-    }
-    .timeline-item strong { color: white; display: block; margin-bottom: 3px; }
-
-    .modal-backdrop {
-      position: fixed;
-      z-index: 10;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      padding: 18px;
-      background: rgba(2, 5, 13, .72);
-      backdrop-filter: blur(7px);
-    }
-    .modal {
-      width: min(620px, 100%);
-      max-height: 85vh;
-      overflow-y: auto;
-      padding: 22px;
-      background: #0b1427;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      box-shadow: 0 25px 90px rgba(0,0,0,.5);
-    }
-    .modal h2 {
-      margin: 0 0 12px;
-      font: 600 17px "Orbitron", sans-serif;
-    }
-    .modal p { color: #c0cde1; font-size: 13px; line-height: 1.7; }
-    .choice-btn {
-      display: block;
-      width: 100%;
-      margin: 9px 0;
-      padding: 12px;
-      text-align: left;
-      color: white;
-      background: rgba(37, 58, 94, .52);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-    }
-    .choice-btn:hover { border-color: var(--cyan); background: rgba(54, 83, 130, .55); }
-    .choice-btn small { display: block; color: #9eafca; margin-top: 5px; line-height: 1.5; }
-    .tag {
-      display: inline-block;
-      margin: 3px 4px 3px 0;
-      padding: 5px 8px;
-      border: 1px solid var(--line);
-      border-radius: 99px;
-      color: #b9d9f6;
-      font-size: 10px;
-    }
-    #toast {
-      position: fixed;
-      z-index: 30;
-      left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%);
-      padding: 11px 16px;
-      background: #172843;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      color: white;
-      font-size: 12px;
-      opacity: 0;
-      transition: opacity .2s;
-      pointer-events: none;
-    }
-    #toast.show { opacity: 1; }
-
-    @media (max-width: 650px) {
-      .topbar { flex-direction: column; }
-      .world-heading { max-width: 100%; }
-      .top-actions { justify-content: flex-start; }
-      .bottom-left { display: none; }
-      .side-panel { top: 150px; bottom: 75px; }
-      .hud-btn { padding: 9px 10px; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b16">
+<title>WHAT IF? | Alternate Reality Simulator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800&display=swap');
+:root{--bg:#070b16;--panel:rgba(10,18,34,.92);--line:rgba(142,180,255,.2);--text:#edf4ff;--muted:#9aaac5;--cyan:#65e6ff;--blue:#648cff;--purple:#b48aff;--green:#72e5b0}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#17284b 0%,#090f20 48%,#050811 100%);color:var(--text);font-family:"DM Sans",sans-serif}
+button,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+#home{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:30px 18px;position:relative;overflow:hidden}
+#home:before,#home:after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;filter:blur(100px);opacity:.17;pointer-events:none}
+#home:before{background:#367dff;top:-200px;left:-130px}#home:after{background:#a24dff;bottom:-240px;right:-120px}
+.home-card{position:relative;z-index:1;width:min(850px,100%);padding:clamp(24px,5vw,54px);border:1px solid var(--line);border-radius:26px;background:rgba(9,15,30,.82);box-shadow:0 25px 100px #0006;backdrop-filter:blur(20px)}
+.eyebrow{color:var(--cyan);font:600 11px Orbitron,sans-serif;letter-spacing:3px;text-transform:uppercase}
+h1{margin:17px 0 8px;font:800 clamp(42px,8vw,76px) Orbitron,sans-serif;letter-spacing:-3px;line-height:1.05}
+h1 span{background:linear-gradient(100deg,#fff,#72ddff 48%,#b18aff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.subtitle{max-width:650px;color:var(--muted);line-height:1.7}
+.question-label{display:block;margin:30px 0 10px;font-weight:600}
+#questionInput{width:100%;min-height:125px;resize:vertical;padding:18px;border-radius:15px;border:1px solid #7eabff47;outline:none;background:#040a17;color:white;font-size:16px;line-height:1.6}
+#questionInput:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #65e6ff17}
+#questionInput::placeholder{color:#71809c}
+.examples{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 22px}
+.example{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:#b8c9e6;background:#16243f8c;font-size:12px}
+.example:hover{border-color:var(--cyan);color:white}
+.primary-btn{border:0;border-radius:12px;padding:14px 22px;color:#06101b;background:linear-gradient(100deg,#72e8ff,#a5a0ff);font-weight:800;box-shadow:0 8px 30px #59b9ff30}
+.primary-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.small-note{color:#8191ad;font-size:12px;margin-top:14px;line-height:1.6}
+.model-status{display:flex;align-items:center;gap:9px;margin-top:20px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#101c32a8;color:#b9c9df;font-size:12px;line-height:1.5}
+.status-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#8493aa}
+.status-dot.ready{background:#72e5b0;box-shadow:0 0 10px #72e5b0}
+.status-dot.loading{background:#ffd27a;animation:pulse 1.1s infinite}
+.status-dot.error{background:#ff8295}
+@keyframes pulse{50%{opacity:.3}}
+#loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#030710ed;text-align:center}
+.loader-ring{width:55px;height:55px;border:3px solid #65e6ff26;border-top-color:var(--cyan);border-right-color:var(--purple);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 22px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#exploration{position:fixed;inset:0;overflow:hidden;background:#050b18}
+#scene{position:absolute;inset:0}#scene canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;z-index:3;pointer-events:none}
+.hud button,.hud .interactive{pointer-events:auto}
+.topbar{top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.glass{background:#070d1bc7;border:1px solid var(--line);border-radius:13px;backdrop-filter:blur(14px);box-shadow:0 8px 30px #0003}
+.world-heading{padding:12px 15px;max-width:min(520px,60vw)}
+#worldTitle{font:600 14px Orbitron,sans-serif}#worldDescription{color:#aebdd4;font-size:11px;margin-top:6px;line-height:1.5}
+.top-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.hud-btn{border:1px solid var(--line);border-radius:10px;background:#081123d4;color:#e8f3ff;padding:10px 12px;font-size:12px}
+.hud-btn:hover{border-color:var(--cyan)}
+#aiBadge{font-size:10px;color:#ffd27a;padding:7px 10px;border:1px solid #ffd27a44;border-radius:9px;background:#1a1a24}
+#aiBadge.ready{color:var(--green);border-color:#72e5b055}
+.bottom-left{left:14px;bottom:14px;max-width:330px;padding:12px 14px;color:#b5c5df;font-size:11px;line-height:1.7}
+.bottom-right{right:14px;bottom:14px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.crosshair{position:absolute;z-index:2;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;opacity:.8}
+.crosshair:before,.crosshair:after{content:"";position:absolute;background:#e1f5ffe6;box-shadow:0 0 8px var(--cyan)}
+.crosshair:before{width:1px;height:18px;left:8px}.crosshair:after{height:1px;width:18px;top:8px}
+#interactionHint{position:absolute;z-index:4;left:50%;bottom:100px;transform:translateX(-50%);padding:10px 16px;color:white;background:#050c1add;border:1px solid var(--line);border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}
+.side-panel{position:absolute;z-index:5;top:90px;right:14px;bottom:82px;width:min(360px,calc(100vw - 28px));padding:18px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:17px;backdrop-filter:blur(18px);box-shadow:0 20px 60px #0006}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.panel-head h2{margin:0;font:600 14px Orbitron,sans-serif}
+.close-btn{border:0;background:transparent;color:#9fb0ca;font-size:22px}
+.panel-section{margin:16px 0}.panel-section h3{margin:0 0 8px;color:var(--cyan);font:600 10px Orbitron,sans-serif;letter-spacing:1.3px;text-transform:uppercase}
+.panel-section p,.panel-section li{color:#c0cde1;font-size:12px;line-height:1.65}
+.panel-section ul{padding-left:18px;margin:7px 0}
+.effect-item{margin:7px 0;padding:10px;background:#22345270;border:1px solid #8eb4ff1a;border-radius:9px;color:#c7d5eb;font-size:12px;line-height:1.5}
+.timeline-item{border-left:2px solid var(--blue);padding:2px 0 12px 12px;margin-left:4px;color:#c8d6ec;font-size:12px;line-height:1.55}
+.timeline-item strong{color:white;display:block;margin-bottom:3px}
+.modal-backdrop{position:fixed;z-index:10;inset:0;display:grid;place-items:center;padding:18px;background:#02050dbb;backdrop-filter:blur(7px)}
+.modal{width:min(620px,100%);max-height:85vh;overflow-y:auto;padding:22px;background:#0b1427;border:1px solid var(--line);border-radius:18px;box-shadow:0 25px 90px #0008}
+.modal h2{margin:0 0 12px;font:600 17px Orbitron,sans-serif}.modal p{color:#c0cde1;font-size:13px;line-height:1.7}
+.choice-btn{display:block;width:100%;margin:9px 0;padding:12px;text-align:left;color:white;background:#253a5e85;border:1px solid var(--line);border-radius:10px}
+.choice-btn:hover{border-color:var(--cyan)}.choice-btn small{display:block;color:#9eafca;margin-top:5px;line-height:1.5}
+.tag{display:inline-block;margin:3px 4px 3px 0;padding:5px 8px;border:1px solid var(--line);border-radius:99px;color:#b9d9f6;font-size:10px}
+#toast{position:fixed;z-index:30;left:50%;bottom:24px;transform:translateX(-50%);padding:11px 16px;background:#172843;border:1px solid var(--line);border-radius:10px;color:white;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+@media(max-width:650px){.topbar{flex-direction:column}.world-heading{max-width:100%}.top-actions{justify-content:flex-start}.bottom-left{display:none}.side-panel{top:160px;bottom:75px}.hud-btn{padding:9px 10px}}
+</style>
 </head>
 <body>
-  <main id="home">
-    <section class="home-card">
-      <div class="eyebrow">Explore realities beyond imagination</div>
-      <h1><span>WHAT IF?</span></h1>
-      <p class="subtitle">
-        Change one condition of reality. Discover what could happen next.
-        Ask a question, analyse its consequences, and step inside an alternate world.
-      </p>
-
-      <label class="question-label" for="questionInput">What would you like to explore?</label>
-      <textarea id="questionInput" placeholder="Example: What if the Sun suddenly disappeared?&#10;&#10;You can ask about science, nature, humans, history, technology, society, or an imaginative world..."></textarea>
-
-      <div class="examples">
-        <button class="example" data-question="What if the Sun disappeared tomorrow?">☀️ Sun disappears</button>
-        <button class="example" data-question="What if humans could live forever?">🧬 Immortal humans</button>
-        <button class="example" data-question="What if gravity suddenly stopped working?">🌌 No gravity</button>
-        <button class="example" data-question="What if dinosaurs never became extinct?">🦖 Dinosaurs survive</button>
-        <button class="example" data-question="What if artificial intelligence governed the world?">🤖 AI governs</button>
-      </div>
-
-      <button id="generateBtn" class="primary-btn">Generate Alternate Reality →</button>
-      <p class="small-note">
-        Runs in your browser using an open-source AI model. The first model download may take time.
-        Results are hypothetical, not scientific predictions.
-      </p>
-    </section>
-  </main>
-
-  <section id="loading" class="hidden">
-    <div>
-      <div class="loader-ring"></div>
-      <div id="loadingTitle">Analysing your reality...</div>
-      <div id="loadingMessage">Understanding the question and possible consequences.</div>
-    </div>
-  </section>
-
-  <main id="exploration" class="hidden">
-    <div id="scene"></div>
-    <div class="crosshair"></div>
-
-    <header class="hud topbar">
-      <div class="glass world-heading">
-        <div id="worldTitle">Alternate Reality</div>
-        <div id="worldDescription">A new world is forming...</div>
-      </div>
-      <div class="top-actions interactive">
-        <button class="hud-btn" id="analysisBtn">◈ Scenario analysis</button>
-        <button class="hud-btn" id="eventBtn">✦ Story event</button>
-        <button class="hud-btn" id="soundBtn">♫ Sound: Off</button>
-        <button class="hud-btn" id="exitBtn">Exit universe</button>
-      </div>
-    </header>
-
-    <div class="hud glass bottom-left">
-      <strong>EXPLORATION CONTROLS</strong><br>
-      WASD — Move &nbsp; | &nbsp; Mouse — Look<br>
-      E — Interact &nbsp; | &nbsp; Shift — Run<br>
-      Click the world to capture the mouse.
-    </div>
-
-    <div class="hud bottom-right">
-      <button class="hud-btn" id="journalBtn">📖 Journal</button>
-      <button class="hud-btn" id="locationsBtn">⌖ Locations</button>
-      <button class="hud-btn" id="rulesBtn">◇ World rules</button>
-    </div>
-
-    <div id="interactionHint" class="hidden">Press E to interact</div>
-
-    <aside id="analysisPanel" class="side-panel hidden">
-      <div class="panel-head">
-        <h2>Scenario analysis</h2>
-        <button class="close-btn" data-close="analysisPanel">×</button>
-      </div>
-      <div id="analysisContent"></div>
-    </aside>
-
-    <aside id="journalPanel" class="side-panel hidden">
-      <div class="panel-head">
-        <h2>Explorer journal</h2>
-        <button class="close-btn" data-close="journalPanel">×</button>
-      </div>
-      <div class="panel-section">
-        <h3>Discoveries</h3>
-        <div id="discoveryList"><p>No discoveries yet.</p></div>
-      </div>
-      <div class="panel-section">
-        <h3>Decisions made</h3>
-        <div id="decisionList"><p>No decisions yet.</p></div>
-      </div>
-    </aside>
-
-    <aside id="locationsPanel" class="side-panel hidden">
-      <div class="panel-head">
-        <h2>Explore locations</h2>
-        <button class="close-btn" data-close="locationsPanel">×</button>
-      </div>
-      <div id="locationList"></div>
-    </aside>
-
-    <aside id="rulesPanel" class="side-panel hidden">
-      <div class="panel-head">
-        <h2>Rules of this universe</h2>
-        <button class="close-btn" data-close="rulesPanel">×</button>
-      </div>
-      <div id="rulesList"></div>
-    </aside>
-  </main>
-
-  <div id="interactionModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="panel-head">
-        <h2 id="interactionTitle">Discovery</h2>
-        <button class="close-btn" data-close="interactionModal">×</button>
-      </div>
-      <div id="interactionBody"></div>
-    </div>
+<main id="home">
+<section class="home-card">
+  <div class="eyebrow">Explore realities beyond imagination</div>
+  <h1><span>WHAT IF?</span></h1>
+  <p class="subtitle">Change one condition of reality. Discover what could happen next. Ask a question, analyse its consequences, and step inside an alternate world.</p>
+  <label class="question-label" for="questionInput">What would you like to explore?</label>
+  <textarea id="questionInput" placeholder="Example: What if the Sun suddenly disappeared?&#10;&#10;Ask about science, nature, humans, history, technology, society, or an imaginative world..."></textarea>
+  <div class="examples">
+    <button class="example" data-question="What if the Sun disappeared tomorrow?">☀️ Sun disappears</button>
+    <button class="example" data-question="What if humans could live forever?">🧬 Immortal humans</button>
+    <button class="example" data-question="What if gravity suddenly stopped working?">🌌 No gravity</button>
+    <button class="example" data-question="What if dinosaurs never became extinct?">🦖 Dinosaurs survive</button>
+    <button class="example" data-question="What if artificial intelligence governed the world?">🤖 AI governs</button>
   </div>
-
-  <div id="eventModal" class="modal-backdrop hidden">
-    <div class="modal">
-      <div class="panel-head">
-        <h2 id="eventTitle">A new event</h2>
-        <button class="close-btn" data-close="eventModal">×</button>
-      </div>
-      <div id="eventBody"></div>
-    </div>
+  <button id="generateBtn" class="primary-btn">Enter Alternate Reality →</button>
+  <div class="model-status">
+    <span id="homeStatusDot" class="status-dot"></span>
+    <span id="homeStatusText">AI model not loaded. Your first world will start instantly.</span>
   </div>
+  <p class="small-note">The first AI download happens in the background while you explore. This browser-based experience uses an open-source model. AI results are hypothetical, not verified predictions.</p>
+</section>
+</main>
 
-  <div id="toast"></div>
+<section id="loading" class="hidden">
+  <div><div class="loader-ring"></div><div id="loadingTitle">Creating your reality...</div><div id="loadingMessage">Preparing your world.</div></div>
+</section>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script type="module" src="./world.js"></script>
+<main id="exploration" class="hidden">
+  <div id="scene"></div>
+  <div class="crosshair"></div>
+  <header class="hud topbar">
+    <div class="glass world-heading">
+      <div id="worldTitle">Alternate Reality</div>
+      <div id="worldDescription">A new world is forming...</div>
+    </div>
+    <div class="top-actions interactive">
+      <span id="aiBadge">● Instant world</span>
+      <button class="hud-btn" id="analysisBtn">◈ Scenario analysis</button>
+      <button class="hud-btn" id="eventBtn">✦ Story event</button>
+      <button class="hud-btn" id="soundBtn">♫ Sound: Off</button>
+      <button class="hud-btn" id="exitBtn">Exit universe</button>
+    </div>
+  </header>
+  <div class="hud glass bottom-left"><strong>EXPLORATION CONTROLS</strong><br>WASD — Move | Mouse — Look<br>E — Interact | Shift — Run<br>Click the world to capture the mouse.</div>
+  <div class="hud bottom-right">
+    <button class="hud-btn" id="journalBtn">📖 Journal</button>
+    <button class="hud-btn" id="locationsBtn">⌖ Locations</button>
+    <button class="hud-btn" id="rulesBtn">◇ World rules</button>
+  </div>
+  <div id="interactionHint" class="hidden">Press E to interact</div>
+
+  <aside id="analysisPanel" class="side-panel hidden">
+    <div class="panel-head"><h2>Scenario analysis</h2><button class="close-btn" data-close="analysisPanel">×</button></div>
+    <div id="analysisContent"></div>
+  </aside>
+  <aside id="journalPanel" class="side-panel hidden">
+    <div class="panel-head"><h2>Explorer journal</h2><button class="close-btn" data-close="journalPanel">×</button></div>
+    <div class="panel-section"><h3>Discoveries</h3><div id="discoveryList"><p>No discoveries yet.</p></div></div>
+    <div class="panel-section"><h3>Decisions made</h3><div id="decisionList"><p>No decisions yet.</p></div></div>
+  </aside>
+  <aside id="locationsPanel" class="side-panel hidden">
+    <div class="panel-head"><h2>Explore locations</h2><button class="close-btn" data-close="locationsPanel">×</button></div>
+    <div id="locationList"></div>
+  </aside>
+  <aside id="rulesPanel" class="side-panel hidden">
+    <div class="panel-head"><h2>Rules of this universe</h2><button class="close-btn" data-close="rulesPanel">×</button></div>
+    <div id="rulesList"></div>
+  </aside>
+</main>
+
+<div id="interactionModal" class="modal-backdrop hidden">
+  <div class="modal"><div class="panel-head"><h2 id="interactionTitle">Discovery</h2><button class="close-btn" data-close="interactionModal">×</button></div><div id="interactionBody"></div></div>
+</div>
+<div id="eventModal" class="modal-backdrop hidden">
+  <div class="modal"><div class="panel-head"><h2 id="eventTitle">A new event</h2><button class="close-btn" data-close="eventModal">×</button></div><div id="eventBody"></div></div>
+</div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module" src="./world.js"></script>
 </body>
 </html>
