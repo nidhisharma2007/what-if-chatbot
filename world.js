@@ -1,37 +1,36 @@
 
 import {
+  generateInstantAnalysis,
+  preloadAI,
+  retryAI,
+  getModelStatus,
   generateScenarioAnalysis,
   generateAIWorld,
   generateStoryEvent
 } from "./ai.js";
 
 /* =========================================
-   WHAT IF? — ALTERNATE REALITY SIMULATOR
+   WHAT IF? — HYBRID SIMULATOR
    ========================================= */
 
 const $ = id => document.getElementById(id);
 
-const home = $("home");
-const exploration = $("exploration");
-const loading = $("loading");
-const questionInput = $("questionInput");
-const generateBtn = $("generateBtn");
-const sceneContainer = $("scene");
-
 let currentQuestion = "";
 let analysis = null;
 let worldData = null;
+let worldVersion = 0;
+let simulationVersion = 0;
 
 let scene, camera, renderer, clock;
-let terrain, worldGroup, objectGroup, creatureGroup, discoveryGroup;
-let ambientLight, sunLight, hemisphereLight, skyMaterial;
+let worldGroup, objectGroup, creatureGroup, discoveryGroup;
+let ambientLight, sunLight, hemisphereLight;
+
 let worldObjects = [];
 let locations = [];
 let creatures = [];
 let discoveries = [];
 let decisions = [];
 let previousEvents = [];
-let weatherParticles = [];
 
 let keys = {};
 let yaw = 0;
@@ -41,34 +40,22 @@ let nearbyObject = null;
 let soundEnabled = false;
 let audioContext = null;
 let lastFootstep = 0;
-let worldTime = 0;
 let activePanels = [];
 let toastTimer;
+let animationId = null;
+let currentMode = "instant";
+let currentSpawn = null;
 
 /* =========================================
-   BASIC UI HELPERS
+   UI HELPERS
    ========================================= */
-
-function showLoading(title, message) {
-  $("loadingTitle").textContent = title;
-  $("loadingMessage").textContent = message;
-  loading.classList.remove("hidden");
-}
-
-function updateLoading(message) {
-  $("loadingMessage").textContent = message;
-}
-
-function hideLoading() {
-  loading.classList.add("hidden");
-}
 
 function showToast(message) {
   const toast = $("toast");
   toast.textContent = message;
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
 }
 
 function showModal(id) {
@@ -100,71 +87,332 @@ function escapeHTML(value) {
   })[char]);
 }
 
-function createTextList(items) {
-  if (!items?.length) return "<p>No information available yet.</p>";
+function textList(items) {
+  if (!items?.length) return "<p>No information available.</p>";
   return `<ul>${items.map(item => `<li>${escapeHTML(item)}</li>`).join("")}</ul>`;
 }
 
 /* =========================================
-   START GENERATION
+   MODEL STATUS
    ========================================= */
 
-generateBtn.addEventListener("click", startSimulation);
+function updateModelDisplay(status) {
+  const dot = $("homeStatusDot");
+  const label = $("homeStatusText");
+  const badge = $("aiBadge");
 
-questionInput.addEventListener("keydown", event => {
+  if (status.state === "ready") {
+    dot.className = "status-dot ready";
+    label.textContent = "AI model ready. Future questions can use AI enhancement.";
+    badge.textContent = "● AI ready";
+    badge.classList.add("ready");
+  } else if (status.state === "loading") {
+    dot.className = "status-dot loading";
+    label.textContent = status.message;
+    badge.textContent = status.progress > 0
+      ? `● AI loading ${status.progress}%`
+      : "● AI preparing";
+    badge.classList.remove("ready");
+  } else if (status.state === "error") {
+    dot.className = "status-dot error";
+    label.textContent = "AI unavailable. Instant simulation is still working.";
+    badge.textContent = "● Instant mode";
+    badge.classList.remove("ready");
+  } else {
+    dot.className = "status-dot";
+    label.textContent = "AI model not loaded. Your first world will start instantly.";
+    badge.textContent = "● Instant world";
+    badge.classList.remove("ready");
+  }
+}
+
+window.addEventListener("whatif:model-status", event => {
+  updateModelDisplay(event.detail);
+});
+
+/* =========================================
+   HOME SCREEN
+   ========================================= */
+
+document.querySelectorAll(".example").forEach(button => {
+  button.addEventListener("click", () => {
+    $("questionInput").value = button.dataset.question;
+  });
+});
+
+$("questionInput").addEventListener("keydown", event => {
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
     startSimulation();
   }
 });
 
-document.querySelectorAll(".example").forEach(button => {
-  button.addEventListener("click", () => {
-    questionInput.value = button.dataset.question;
-    questionInput.focus();
-  });
-});
+$("generateBtn").addEventListener("click", startSimulation);
 
 async function startSimulation() {
-  const question = questionInput.value.trim();
+  const question = $("questionInput").value.trim();
 
   if (question.length < 8) {
     showToast("Please enter a more detailed What-If question.");
-    questionInput.focus();
     return;
   }
 
-  currentQuestion = question;
-  generateBtn.disabled = true;
+  simulationVersion++;
+  const myVersion = simulationVersion;
 
-  home.classList.add("hidden");
-  exploration.classList.add("hidden");
-  showLoading("Understanding your question...", "Identifying the changed condition and assumptions.");
+  currentQuestion = question;
+  currentMode = "instant";
+
+  $("generateBtn").disabled = true;
+  $("home").classList.add("hidden");
+  $("exploration").classList.add("hidden");
+
+  $("loading").classList.remove("hidden");
+  $("loadingTitle").textContent = "Creating your alternate reality...";
+  $("loadingMessage").textContent = "Preparing an instant simulation.";
 
   try {
-    analysis = await generateScenarioAnalysis(question, message => {
-      updateLoading(message);
-    });
+    // STAGE 1: INSTANT LOCAL ANALYSIS
+    analysis = generateInstantAnalysis(question);
 
-    updateLoading("Understanding the consequences and building your world...");
+    // Create an instant visual world without waiting for AI.
+    worldData = createInstantWorldData(analysis);
+    createWorld(false);
 
-    worldData = await generateAIWorld(question, analysis, message => {
-      updateLoading(message);
-    });
+    $("loading").classList.add("hidden");
+    $("exploration").classList.remove("hidden");
 
-    updateLoading("Creating your alternate reality...");
-    createWorld();
     showAnalysisPanel();
 
-    hideLoading();
-    exploration.classList.remove("hidden");
-    showToast("Your alternate reality is ready. Start exploring!");
+    showToast("Your instant world is ready. AI is loading in the background.");
+
+    // STAGE 2: LOAD AI AND UPGRADE WHILE USER EXPLORES.
+    enhanceInBackground(myVersion);
   } catch (error) {
     console.error(error);
-    hideLoading();
-    home.classList.remove("hidden");
-    showToast(error.message || "Something went wrong. Please try again.");
+    $("loading").classList.add("hidden");
+    $("home").classList.remove("hidden");
+    showToast("Could not create the instant world: " + error.message);
   } finally {
-    generateBtn.disabled = false;
+    $("generateBtn").disabled = false;
+  }
+}
+
+/* =========================================
+   INSTANT WORLD GENERATOR
+   ========================================= */
+
+function createInstantWorldData(data) {
+  const q = data.question.toLowerCase();
+
+  let biome = "grassland";
+  let skyColor = "#263b59";
+  let groundColor = "#536b50";
+  let fogColor = "#8197a8";
+
+  if (q.includes("ocean") || q.includes("sea") || q.includes("water")) {
+    biome = "ocean";
+    skyColor = "#275b79";
+    groundColor = "#477b75";
+    fogColor = "#719ba9";
+  } else if (q.includes("space") || q.includes("gravity") || q.includes("planet")) {
+    biome = "space";
+    skyColor = "#090e25";
+    groundColor = "#333e55";
+    fogColor = "#222d4a";
+  } else if (q.includes("snow") || q.includes("cold") || q.includes("sun disappear")) {
+    biome = "snow";
+    skyColor = "#10182e";
+    groundColor = "#9aa9b8";
+    fogColor = "#29364e";
+  } else if (q.includes("city") || q.includes("robot") || q.includes("ai")) {
+    biome = "city";
+    skyColor = "#182b4b";
+    groundColor = "#394b5b";
+    fogColor = "#71869a";
+  } else if (q.includes("forest") || q.includes("dinosaur") || q.includes("plant")) {
+    biome = "forest";
+    skyColor = "#385c58";
+    groundColor = "#496b45";
+    fogColor = "#819e83";
+  }
+
+  const shapes = ["tree", "rock", "building", "crystal", "plant", "tower", "machine", "sphere"];
+  const colors = ["#65a98b", "#7d9cb4", "#8c887f", "#7acfe0", "#74b98c", "#a5a4d7"];
+
+  const objects = [];
+
+  for (let i = 0; i < 12; i++) {
+    const shape = shapes[i % shapes.length];
+
+    objects.push({
+      name: `World object ${i + 1}`,
+      shape,
+      color: colors[i % colors.length],
+      x: -18 + (i % 5) * 9,
+      z: -12 - Math.floor(i / 5) * 12,
+      scale: 1 + Math.random() * .5,
+      description: data.visual_scenes[i % Math.max(1, data.visual_scenes.length)]
+        || "An object representing this alternate reality.",
+      interactable: true,
+      effect: i % 2 ? "nature" : "energy"
+    });
+  }
+
+  // Add scenario-specific objects based on the instant analysis.
+  if (q.includes("sun disappear") || q.includes("no sun")) {
+    objects.push({
+      name: "Emergency greenhouse",
+      shape: "building",
+      color: "#a5d8c4",
+      x: 10, z: -5, scale: 1.5,
+      description: "An artificial-light greenhouse preserving crops.",
+      interactable: true, effect: "nature"
+    });
+  }
+
+  if (q.includes("gravity")) {
+    objects.push({
+      name: "Floating research pod",
+      shape: "satellite",
+      color: "#a9caff",
+      x: 8, z: -10, scale: 1.6,
+      description: "A research pod suspended in the low-gravity environment.",
+      interactable: true, effect: "gravity"
+    });
+  }
+
+  const locations = [
+    {
+      name: "Observation point",
+      description: "Look across the alternate reality and observe its changes.",
+      x: -12, z: -18
+    },
+    {
+      name: "Discovery zone",
+      description: "Explore objects that reveal the consequences of this scenario.",
+      x: 12, z: -24
+    },
+    {
+      name: "Research area",
+      description: "Study how this world has adapted to the changed condition.",
+      x: 0, z: -35
+    }
+  ];
+
+  const creatures = data.category === "Biology and evolutionary history"
+    ? [{
+        name: "Prehistoric creature",
+        description: "An animal living in this alternative ecosystem.",
+        color: "#73b68b",
+        behavior: "wander",
+        x: 8,
+        z: -12
+      }]
+    : [];
+
+  return {
+    title: "Instant: " + (data.category || "Alternate Reality"),
+    description: data.direct_answer,
+    history: "This world was generated immediately using lightweight local scenario logic. AI enhancement is pending.",
+    biome,
+    terrain: "A procedural landscape representing the changed condition.",
+    skyColor,
+    groundColor,
+    fogColor,
+    visual_mood: "A first visual interpretation of your hypothetical.",
+    world_rules: data.assumptions,
+    objects,
+    locations,
+    creatures,
+    discoveries: [
+      "The changed condition: " + data.changed_condition,
+      ...(data.visual_scenes || []).slice(0, 4)
+    ]
+  };
+}
+
+/* =========================================
+   BACKGROUND AI ENHANCEMENT
+   ========================================= */
+
+async function enhanceInBackground(myVersion) {
+  try {
+    showToast("AI model is downloading in the background. You can keep exploring.");
+
+    // This waits for the model, but does not block the current 3D world.
+    await preloadAI();
+
+    if (myVersion !== simulationVersion) return;
+
+    showToast("AI is analysing your question in the background...");
+
+    const improvedAnalysis = await generateScenarioAnalysis(currentQuestion);
+
+    if (myVersion !== simulationVersion) return;
+
+    analysis = improvedAnalysis;
+    showAnalysisPanel();
+
+    showToast("AI analysis completed. Creating a more detailed world...");
+
+    const improvedWorld = await generateAIWorld(currentQuestion, improvedAnalysis);
+
+    if (myVersion !== simulationVersion) return;
+
+    if (!improvedWorld.objects || improvedWorld.objects.length < 3) {
+      throw new Error("AI world did not contain enough objects.");
+    }
+
+    // Preserve the explorer's current position and journal.
+    const savedPosition = camera
+      ? camera.position.clone()
+      : new THREE.Vector3(0, 2.2, 12);
+
+    const savedYaw = yaw;
+    const savedPitch = pitch;
+
+    const savedDecisions = [...decisions];
+    const savedDiscoveries = discoveries
+      .filter(item => item.found)
+      .map(item => item.description);
+
+    worldData = improvedWorld;
+    currentMode = "ai";
+
+    createWorld(true, savedPosition, savedYaw, savedPitch);
+
+    decisions = savedDecisions;
+
+    // Keep discoveries already found when possible.
+    discoveries.forEach(item => {
+      if (savedDiscoveries.includes(item.description)) {
+        item.found = true;
+        item.group.visible = false;
+      }
+    });
+
+    updateJournal();
+    showAnalysisPanel();
+
+    $("worldTitle").textContent = worldData.title;
+    $("worldDescription").textContent = worldData.description;
+
+    $("aiBadge").textContent = "● AI enhanced";
+    $("aiBadge").classList.add("ready");
+
+    showToast("Your world has been upgraded with AI. Keep exploring!");
+  } catch (error) {
+    console.warn("Background AI enhancement failed:", error);
+
+    if (myVersion === simulationVersion) {
+      const status = getModelStatus();
+
+      if (status.state === "error") {
+        showToast("AI could not load. Your instant simulation remains available.");
+      } else {
+        showToast("AI enhancement failed. Your instant world is still available.");
+      }
+    }
   }
 }
 
@@ -173,12 +421,14 @@ async function startSimulation() {
    ========================================= */
 
 function renderEffects(items) {
-  if (!items?.length) return "<p>No effects were generated.</p>";
+  if (!items?.length) return "<p>No effects available.</p>";
 
   return items.map(item => `
     <div class="effect-item">
       <strong>${escapeHTML(item.event)}</strong>
-      ${item.reason ? `<div style="margin-top:5px;color:#9fb2ce">${escapeHTML(item.reason)}</div>` : ""}
+      ${item.reason
+        ? `<div style="margin-top:5px;color:#9fb2ce">${escapeHTML(item.reason)}</div>`
+        : ""}
     </div>
   `).join("");
 }
@@ -193,7 +443,7 @@ function showAnalysisPanel() {
     </div>
 
     <div class="panel-section">
-      <h3>AI interpretation</h3>
+      <h3>Interpretation</h3>
       <p>${escapeHTML(analysis.interpretation)}</p>
     </div>
 
@@ -201,6 +451,7 @@ function showAnalysisPanel() {
       <h3>Scenario type</h3>
       <span class="tag">${escapeHTML(analysis.category)}</span>
       <span class="tag">Confidence: ${escapeHTML(analysis.confidence)}</span>
+      <span class="tag">${currentMode === "ai" ? "AI enhanced" : "Instant analysis"}</span>
     </div>
 
     <div class="panel-section">
@@ -210,7 +461,7 @@ function showAnalysisPanel() {
 
     <div class="panel-section">
       <h3>Assumptions</h3>
-      ${createTextList(analysis.assumptions)}
+      ${textList(analysis.assumptions)}
     </div>
 
     <div class="panel-section">
@@ -219,17 +470,17 @@ function showAnalysisPanel() {
     </div>
 
     <div class="panel-section">
-      <h3>Immediate consequences</h3>
+      <h3>Immediate effects</h3>
       ${renderEffects(analysis.immediate_effects)}
     </div>
 
     <div class="panel-section">
-      <h3>Short-term consequences</h3>
+      <h3>Short-term effects</h3>
       ${renderEffects(analysis.short_term_effects)}
     </div>
 
     <div class="panel-section">
-      <h3>Long-term consequences</h3>
+      <h3>Long-term effects</h3>
       ${renderEffects(analysis.long_term_effects)}
     </div>
 
@@ -241,22 +492,24 @@ function showAnalysisPanel() {
           ${escapeHTML(item.result)}
           <div style="color:#8fa5c5;margin-top:4px">${escapeHTML(item.explanation)}</div>
         </div>
-      `).join("") || "<p>No cause-effect chains generated.</p>"}
+      `).join("")}
     </div>
 
     <div class="panel-section">
       <h3>Affected systems</h3>
-      ${analysis.affected_systems.map(item => `<span class="tag">${escapeHTML(item)}</span>`).join("")}
+      ${(analysis.affected_systems || []).map(item =>
+        `<span class="tag">${escapeHTML(item)}</span>`
+      ).join("")}
     </div>
 
     <div class="panel-section">
       <h3>Possible benefits</h3>
-      ${createTextList(analysis.benefits)}
+      ${textList(analysis.benefits)}
     </div>
 
     <div class="panel-section">
-      <h3>Risks and challenges</h3>
-      ${createTextList(analysis.risks)}
+      <h3>Risks</h3>
+      ${textList(analysis.risks)}
     </div>
 
     <div class="panel-section">
@@ -265,23 +518,86 @@ function showAnalysisPanel() {
     </div>
 
     <div class="small-note">
-      This is an AI-generated hypothetical analysis, not a verified scientific prediction.
+      ${currentMode === "ai"
+        ? "AI-enhanced hypothetical analysis. It may still contain errors."
+        : "Instant local interpretation. More detailed AI reasoning is being prepared."}
     </div>
   `;
-
-  openPanel("analysisPanel");
 }
 
 /* =========================================
-   THREE.JS INITIALIZATION
+   THREE.JS SCENE
    ========================================= */
 
-function initializeScene() {
-  if (renderer) {
-    renderer.dispose();
-    sceneContainer.innerHTML = "";
+function disposeScene() {
+  if (animationId !== null) {
+    cancelAnimationFrame(animationId);
+    animationId = null;
   }
 
+  if (renderer) {
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer = null;
+  }
+
+  if (scene) {
+    scene.traverse(object => {
+      if (object.geometry) object.geometry.dispose();
+
+      if (object.material) {
+        const materials = Array.isArray(object.material)
+          ? object.material
+          : [object.material];
+
+        materials.forEach(material => material.dispose());
+      }
+    });
+  }
+
+  $("scene").innerHTML = "";
+}
+
+function createWorld(preservePosition = false, savedPosition = null, savedYaw = 0, savedPitch = 0) {
+  const oldDecisions = preservePosition ? [...decisions] : [];
+
+  worldObjects = [];
+  locations = [];
+  creatures = [];
+  discoveries = [];
+  nearbyObject = null;
+
+  disposeScene();
+
+  if (!preservePosition) {
+    decisions = [];
+    previousEvents = [];
+    yaw = 0;
+    pitch = 0;
+  } else {
+    decisions = oldDecisions;
+    yaw = savedYaw;
+    pitch = savedPitch;
+  }
+
+  $("worldTitle").textContent = worldData.title;
+  $("worldDescription").textContent = worldData.description;
+
+  $("analysisPanel").classList.add("hidden");
+  $("journalPanel").classList.add("hidden");
+  $("locationsPanel").classList.add("hidden");
+  $("rulesPanel").classList.add("hidden");
+
+  initializeScene(savedPosition);
+  renderRules();
+  updateJournal();
+}
+
+/* =========================================
+   SCENE INITIALIZATION
+   ========================================= */
+
+function initializeScene(savedPosition = null) {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(worldData.skyColor);
   scene.fog = new THREE.Fog(worldData.fogColor, 22, 105);
@@ -289,12 +605,16 @@ function initializeScene() {
   camera = new THREE.PerspectiveCamera(
     75,
     window.innerWidth / window.innerHeight,
-    0.1,
+    .1,
     250
   );
 
-  camera.position.set(0, 2.2, 12);
+  camera.position.copy(
+    savedPosition || new THREE.Vector3(0, 2.2, 12)
+  );
+
   camera.rotation.order = "YXZ";
+  camera.rotation.set(pitch, yaw, 0);
 
   renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -302,23 +622,19 @@ function initializeScene() {
   });
 
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.8));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
 
-  sceneContainer.appendChild(renderer.domElement);
+  $("scene").appendChild(renderer.domElement);
 
   clock = new THREE.Clock();
 
-  hemisphereLight = new THREE.HemisphereLight(
-    0xb8dfff,
-    0x253126,
-    1.25
-  );
+  hemisphereLight = new THREE.HemisphereLight(0xb8dfff, 0x253126, 1.25);
   scene.add(hemisphereLight);
 
-  ambientLight = new THREE.AmbientLight(0x9ab8dc, 0.35);
+  ambientLight = new THREE.AmbientLight(0x9ab8dc, .35);
   scene.add(ambientLight);
 
   sunLight = new THREE.DirectionalLight(0xffe4bd, 1.6);
@@ -341,7 +657,7 @@ function initializeScene() {
   worldGroup.add(creatureGroup);
   worldGroup.add(discoveryGroup);
 
-  createSkyDetails();
+  createSky();
   createTerrain();
   createWorldObjects();
   createLocations();
@@ -349,17 +665,20 @@ function initializeScene() {
   createDiscoveries();
   createAtmosphere();
 
-  window.addEventListener("resize", onResize);
   renderer.domElement.addEventListener("click", requestPointerLock);
+  window.onresize = onResize;
 
   animate();
 }
 
-function createSkyDetails() {
-  const starGeometry = new THREE.BufferGeometry();
+/* =========================================
+   SKY AND TERRAIN
+   ========================================= */
+
+function createSky() {
   const positions = [];
 
-  for (let i = 0; i < 500; i++) {
+  for (let i = 0; i < 400; i++) {
     positions.push(
       (Math.random() - .5) * 180,
       Math.random() * 75 + 8,
@@ -367,36 +686,50 @@ function createSkyDetails() {
     );
   }
 
-  starGeometry.setAttribute(
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
     "position",
     new THREE.Float32BufferAttribute(positions, 3)
   );
 
   const stars = new THREE.Points(
-    starGeometry,
+    geometry,
     new THREE.PointsMaterial({
       color: 0xd8e9ff,
-      size: .16,
+      size: .15,
       transparent: true,
-      opacity: worldData.biome === "space" ? .95 : .38
+      opacity: worldData.biome === "space" ? .95 : .35
     })
   );
 
   scene.add(stars);
 
-  const sunGeometry = new THREE.SphereGeometry(5, 24, 24);
-  const sunMaterial = new THREE.MeshBasicMaterial({
-    color: 0xffd58a
-  });
+  const sun = new THREE.Mesh(
+    new THREE.SphereGeometry(4, 24, 24),
+    new THREE.MeshBasicMaterial({
+      color: worldData.biome === "snow" ? "#65718b" : "#ffd58a"
+    })
+  );
 
-  const sun = new THREE.Mesh(sunGeometry, sunMaterial);
   sun.position.set(-42, 45, -75);
+  scene.add(sun);
+}
 
-  if (worldData.biome === "space") {
-    sun.scale.setScalar(1.5);
+function terrainHeight(x, z) {
+  let height =
+    Math.sin(x * .08) * .65 +
+    Math.cos(z * .07) * .55 +
+    Math.sin((x + z) * .04) * .5;
+
+  if (worldData.biome === "snow") {
+    height += Math.max(0, Math.sin(x * .11) * Math.cos(z * .09)) * 2;
   }
 
-  scene.add(sun);
+  if (worldData.biome === "volcanic") {
+    height += Math.sin(x * .12) * Math.cos(z * .12) * 2;
+  }
+
+  return height;
 }
 
 function createTerrain() {
@@ -408,31 +741,20 @@ function createTerrain() {
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i);
     const z = positions.getZ(i);
-
-    let height = Math.sin(x * .08) * .65 +
-      Math.cos(z * .07) * .55 +
-      Math.sin((x + z) * .04) * .5;
-
-    if (worldData.biome === "mountains" || worldData.biome === "snow") {
-      height += Math.max(0, Math.sin(x * .11) * Math.cos(z * .09)) * 4;
-    }
-
-    if (worldData.biome === "volcanic") {
-      height += Math.sin(x * .12) * Math.cos(z * .12) * 2;
-    }
-
-    positions.setY(i, height);
+    positions.setY(i, terrainHeight(x, z));
   }
 
   geometry.computeVertexNormals();
 
-  const material = new THREE.MeshStandardMaterial({
-    color: worldData.groundColor,
-    roughness: .92,
-    metalness: .02
-  });
+  const terrain = new THREE.Mesh(
+    geometry,
+    new THREE.MeshStandardMaterial({
+      color: worldData.groundColor,
+      roughness: .92,
+      metalness: .02
+    })
+  );
 
-  terrain = new THREE.Mesh(geometry, material);
   terrain.receiveShadow = true;
   scene.add(terrain);
 
@@ -450,27 +772,11 @@ function createTerrain() {
   scene.add(floor);
 }
 
-function terrainHeight(x, z) {
-  let height = Math.sin(x * .08) * .65 +
-    Math.cos(z * .07) * .55 +
-    Math.sin((x + z) * .04) * .5;
-
-  if (worldData.biome === "mountains" || worldData.biome === "snow") {
-    height += Math.max(0, Math.sin(x * .11) * Math.cos(z * .09)) * 4;
-  }
-
-  if (worldData.biome === "volcanic") {
-    height += Math.sin(x * .12) * Math.cos(z * .12) * 2;
-  }
-
-  return height;
-}
-
 /* =========================================
-   OBJECT CREATION
+   OBJECT HELPERS
    ========================================= */
 
-function standardMaterial(color, options = {}) {
+function material(color, options = {}) {
   return new THREE.MeshStandardMaterial({
     color,
     roughness: options.roughness ?? .8,
@@ -480,8 +786,8 @@ function standardMaterial(color, options = {}) {
   });
 }
 
-function addMesh(group, geometry, material, x, y, z, scale = 1) {
-  const mesh = new THREE.Mesh(geometry, material);
+function addMesh(group, geometry, mat, x, y, z, scale = 1) {
+  const mesh = new THREE.Mesh(geometry, mat);
   mesh.position.set(x, y, z);
   mesh.scale.setScalar(scale);
   mesh.castShadow = true;
@@ -490,53 +796,48 @@ function addMesh(group, geometry, material, x, y, z, scale = 1) {
   return mesh;
 }
 
-function createTree(group, x, y, z, color, scale = 1) {
+function createTree(group, x, y, z, color, scale) {
   const trunk = addMesh(
     group,
     new THREE.CylinderGeometry(.22, .35, 2.5, 8),
-    standardMaterial("#68442e"),
-    x, y + 1.2 * scale, z,
-    scale
+    material("#68442e"),
+    x, y + 1.2 * scale, z, scale
   );
 
   const leaves = addMesh(
     group,
     new THREE.ConeGeometry(1.5, 3.5, 9),
-    standardMaterial(color),
-    x, y + 3.2 * scale, z,
-    scale
+    material(color),
+    x, y + 3.2 * scale, z, scale
   );
 
   return [trunk, leaves];
 }
 
-function createBuilding(group, x, y, z, color, scale = 1) {
+function createBuilding(group, x, y, z, color, scale) {
   const base = addMesh(
     group,
     new THREE.BoxGeometry(2.8, 3.8, 2.6),
-    standardMaterial(color, { roughness: .65 }),
-    x, y + 1.9 * scale, z,
-    scale
+    material(color),
+    x, y + 1.9 * scale, z, scale
   );
 
   const roof = addMesh(
     group,
     new THREE.ConeGeometry(2.1, 1.2, 4),
-    standardMaterial("#35465d"),
-    x, y + 4.35 * scale, z,
-    scale
+    material("#35465d"),
+    x, y + 4.35 * scale, z, scale
   );
 
   roof.rotation.y = Math.PI / 4;
 
-  const windowMaterial = new THREE.MeshStandardMaterial({
-    color: 0x9feaff,
-    emissive: 0x3a9bc5,
+  const windowMaterial = material("#9feaff", {
+    emissive: "#3a9bc5",
     emissiveIntensity: .7
   });
 
   for (let i = -1; i <= 1; i++) {
-    const windowMesh = addMesh(
+    addMesh(
       group,
       new THREE.BoxGeometry(.38, .55, .06),
       windowMaterial,
@@ -554,9 +855,8 @@ function createObjectMesh(item, group = objectGroup) {
   const x = item.x;
   const z = item.z;
   const y = terrainHeight(x, z);
-  const color = item.color;
   const scale = item.scale || 1;
-
+  const color = item.color;
   let meshes = [];
 
   switch (item.shape) {
@@ -569,18 +869,12 @@ function createObjectMesh(item, group = objectGroup) {
       break;
 
     case "crystal": {
-      const crystal = addMesh(
+      meshes = [addMesh(
         group,
         new THREE.OctahedronGeometry(1, 0),
-        standardMaterial(color, {
-          metalness: .35,
-          emissive: color,
-          emissiveIntensity: .22
-        }),
-        x, y + 1.2 * scale, z,
-        scale
-      );
-      meshes = [crystal];
+        material(color, { metalness: .35, emissive: color, emissiveIntensity: .25 }),
+        x, y + 1.2 * scale, z, scale
+      )];
       break;
     }
 
@@ -589,9 +883,8 @@ function createObjectMesh(item, group = objectGroup) {
       const rock = addMesh(
         group,
         new THREE.DodecahedronGeometry(1, 1),
-        standardMaterial(color),
-        x, y + .7 * scale, z,
-        scale
+        material(color),
+        x, y + .7 * scale, z, scale
       );
       rock.scale.y *= item.shape === "mountain" ? 3 : .8;
       meshes = [rock];
@@ -603,17 +896,17 @@ function createObjectMesh(item, group = objectGroup) {
       const stem = addMesh(
         group,
         new THREE.CylinderGeometry(.12, .18, 1.1, 8),
-        standardMaterial("#d6c6a0"),
-        x, y + .55 * scale, z,
-        scale
+        material("#d6c6a0"),
+        x, y + .55 * scale, z, scale
       );
+
       const cap = addMesh(
         group,
         new THREE.SphereGeometry(.65, 12, 10),
-        standardMaterial(color),
-        x, y + 1.2 * scale, z,
-        scale
+        material(color),
+        x, y + 1.2 * scale, z, scale
       );
+
       meshes = [stem, cap];
       break;
     }
@@ -621,30 +914,23 @@ function createObjectMesh(item, group = objectGroup) {
     case "portal": {
       const ring = new THREE.Mesh(
         new THREE.TorusGeometry(1.2, .16, 12, 36),
-        new THREE.MeshStandardMaterial({
-          color,
-          emissive: color,
-          emissiveIntensity: 1.2,
-          metalness: .4
-        })
+        material(color, { emissive: color, emissiveIntensity: 1 })
       );
+
       ring.position.set(x, y + 1.7 * scale, z);
       ring.scale.setScalar(scale);
-      ring.castShadow = true;
       group.add(ring);
       meshes = [ring];
       break;
     }
 
     case "tower": {
-      const tower = addMesh(
+      meshes = [addMesh(
         group,
         new THREE.CylinderGeometry(.6, 1, 6, 10),
-        standardMaterial(color, { metalness: .25 }),
-        x, y + 3 * scale, z,
-        scale
-      );
-      meshes = [tower];
+        material(color, { metalness: .25 }),
+        x, y + 3 * scale, z, scale
+      )];
       break;
     }
 
@@ -653,14 +939,10 @@ function createObjectMesh(item, group = objectGroup) {
         group,
         new THREE.CircleGeometry(2, 32),
         new THREE.MeshStandardMaterial({
-          color,
-          transparent: true,
-          opacity: .75,
-          roughness: .2,
-          metalness: .25
+          color, transparent: true, opacity: .75,
+          roughness: .2, metalness: .25
         }),
-        x, y + .08, z,
-        scale
+        x, y + .08, z, scale
       );
       water.rotation.x = -Math.PI / 2;
       meshes = [water];
@@ -674,20 +956,17 @@ function createObjectMesh(item, group = objectGroup) {
       const body = addMesh(
         group,
         new THREE.BoxGeometry(1.5, 1.2, 2),
-        standardMaterial(color, { metalness: .5 }),
-        x, y + 1.1 * scale, z,
-        scale
+        material(color, { metalness: .5 }),
+        x, y + 1.1 * scale, z, scale
       );
+
       const detail = addMesh(
         group,
         new THREE.SphereGeometry(.4, 12, 12),
-        standardMaterial("#a8e9ff", {
-          emissive: "#4b9dff",
-          emissiveIntensity: .8
-        }),
-        x, y + 1.8 * scale, z,
-        scale
+        material("#a8e9ff", { emissive: "#4b9dff", emissiveIntensity: .8 }),
+        x, y + 1.8 * scale, z, scale
       );
+
       meshes = [body, detail];
       break;
     }
@@ -696,30 +975,22 @@ function createObjectMesh(item, group = objectGroup) {
     case "star":
     case "sphere":
     case "ice": {
-      const sphere = addMesh(
+      meshes = [addMesh(
         group,
         new THREE.IcosahedronGeometry(1, 2),
-        standardMaterial(color, {
-          metalness: .2,
-          emissive: color,
-          emissiveIntensity: .12
-        }),
-        x, y + 1.2 * scale, z,
-        scale
-      );
-      meshes = [sphere];
+        material(color, { metalness: .2, emissive: color, emissiveIntensity: .12 }),
+        x, y + 1.2 * scale, z, scale
+      )];
       break;
     }
 
     default: {
-      const basic = addMesh(
+      meshes = [addMesh(
         group,
         new THREE.BoxGeometry(1.5, 1.5, 1.5),
-        standardMaterial(color),
-        x, y + .75, z,
-        scale
-      );
-      meshes = [basic];
+        material(color),
+        x, y + .75, z, scale
+      )];
     }
   }
 
@@ -731,10 +1002,9 @@ function createObjectMesh(item, group = objectGroup) {
 }
 
 function createWorldObjects() {
-  worldObjects = [];
-
   worldData.objects.forEach((item, index) => {
     const meshes = createObjectMesh(item);
+
     worldObjects.push({
       ...item,
       meshes,
@@ -749,15 +1019,13 @@ function createWorldObjects() {
    ========================================= */
 
 function createLocations() {
-  locations = [];
-
   worldData.locations.forEach((item, index) => {
     const group = new THREE.Group();
     const y = terrainHeight(item.x, item.z);
 
     const base = new THREE.Mesh(
       new THREE.CylinderGeometry(.8, .8, .12, 24),
-      standardMaterial("#244e76", {
+      material("#244e76", {
         emissive: "#347fbc",
         emissiveIntensity: .35
       })
@@ -826,7 +1094,6 @@ function travelToLocation(location) {
 
   location.discovered = true;
   showInteraction(location.name, location.description);
-  showToast(`Arrived at ${location.name}`);
   updateJournal();
 }
 
@@ -835,19 +1102,18 @@ function travelToLocation(location) {
    ========================================= */
 
 function createCreatures() {
-  creatures = [];
-
   worldData.creatures.forEach((item, index) => {
     const group = new THREE.Group();
-    const material = standardMaterial(item.color, {
+    const mat = material(item.color, {
       emissive: item.color,
       emissiveIntensity: .1
     });
 
     const body = new THREE.Mesh(
       new THREE.SphereGeometry(.75, 18, 14),
-      material
+      mat
     );
+
     body.scale.set(1.25, .8, 1);
     body.position.y = 1.2;
     body.castShadow = true;
@@ -855,21 +1121,11 @@ function createCreatures() {
 
     const head = new THREE.Mesh(
       new THREE.SphereGeometry(.38, 14, 12),
-      material
+      mat
     );
+
     head.position.set(0, 1.65, -.7);
     group.add(head);
-
-    const eyeMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
-
-    [-.18, .18].forEach(offset => {
-      const eye = new THREE.Mesh(
-        new THREE.SphereGeometry(.055, 8, 8),
-        eyeMaterial
-      );
-      eye.position.set(offset, 1.72, -1.02);
-      group.add(eye);
-    });
 
     group.position.set(
       item.x,
@@ -897,13 +1153,11 @@ function updateCreatures(delta, elapsed) {
 
     if (creature.behavior === "float" || creature.behavior === "fly") {
       group.position.y = terrainHeight(
-        group.position.x,
-        group.position.z
+        group.position.x, group.position.z
       ) + 1.5 + Math.sin(phase * 1.8) * .45;
     } else {
       group.position.y = terrainHeight(
-        group.position.x,
-        group.position.z
+        group.position.x, group.position.z
       ) + Math.abs(Math.sin(phase * 2)) * .15;
     }
 
@@ -931,13 +1185,9 @@ function updateCreatures(delta, elapsed) {
    ========================================= */
 
 function createDiscoveries() {
-  discoveries = [];
-
   worldData.discoveries.forEach((description, index) => {
     const x = -18 + (index % 4) * 11;
     const z = -14 - Math.floor(index / 4) * 9;
-    const y = terrainHeight(x, z);
-
     const group = new THREE.Group();
 
     const crystal = new THREE.Mesh(
@@ -966,10 +1216,11 @@ function createDiscoveries() {
     ring.position.y = 1.5;
     group.add(ring);
 
-    group.position.set(x, y, z);
+    group.position.set(x, terrainHeight(x, z), z);
     discoveryGroup.add(group);
 
     discoveries.push({
+      name: "Discovery",
       description,
       group,
       found: false,
@@ -979,19 +1230,16 @@ function createDiscoveries() {
 }
 
 /* =========================================
-   ATMOSPHERE AND WEATHER
+   ATMOSPHERE
    ========================================= */
 
+let atmospherePoints = null;
+
 function createAtmosphere() {
-  weatherParticles = [];
-
-  const particleCount =
-    worldData.biome === "snow" ? 350 :
-    worldData.biome === "space" ? 180 : 120;
-
+  const count = worldData.biome === "snow" ? 300 : 150;
   const positions = [];
 
-  for (let i = 0; i < particleCount; i++) {
+  for (let i = 0; i < count; i++) {
     positions.push(
       (Math.random() - .5) * 90,
       Math.random() * 35,
@@ -1000,54 +1248,53 @@ function createAtmosphere() {
   }
 
   const geometry = new THREE.BufferGeometry();
+
   geometry.setAttribute(
     "position",
     new THREE.Float32BufferAttribute(positions, 3)
   );
 
-  const particleColor =
-    worldData.biome === "snow" ? 0xe6f5ff :
-    worldData.biome === "volcanic" ? 0xffa36b :
-    worldData.biome === "space" ? 0x9bdcff :
-    0xc2e8ff;
+  const color = worldData.biome === "snow"
+    ? 0xe6f5ff
+    : worldData.biome === "volcanic"
+      ? 0xffa36b
+      : 0xc2e8ff;
 
-  const particles = new THREE.Points(
+  atmospherePoints = new THREE.Points(
     geometry,
     new THREE.PointsMaterial({
-      color: particleColor,
+      color,
       size: worldData.biome === "snow" ? .11 : .08,
       transparent: true,
       opacity: .6
     })
   );
 
-  scene.add(particles);
-  weatherParticles.push(particles);
+  scene.add(atmospherePoints);
 }
 
 function updateAtmosphere(delta, elapsed) {
-  weatherParticles.forEach(particles => {
-    const positions = particles.geometry.attributes.position;
+  if (!atmospherePoints) return;
 
-    for (let i = 0; i < positions.count; i++) {
-      let y = positions.getY(i);
-      let x = positions.getX(i);
-      let z = positions.getZ(i);
+  const positions = atmospherePoints.geometry.attributes.position;
 
-      if (worldData.biome === "snow") {
-        y -= delta * 1.8;
-        x += Math.sin(elapsed + i) * delta * .4;
-      } else {
-        y += Math.sin(elapsed * .3 + i) * delta * .03;
-        x += Math.cos(elapsed * .2 + i) * delta * .02;
-      }
+  for (let i = 0; i < positions.count; i++) {
+    let y = positions.getY(i);
+    let x = positions.getX(i);
 
-      if (y < 0) y = 30;
-      positions.setXYZ(i, x, y, z);
+    if (worldData.biome === "snow") {
+      y -= delta * 1.8;
+      x += Math.sin(elapsed + i) * delta * .4;
+    } else {
+      y += Math.sin(elapsed * .3 + i) * delta * .03;
     }
 
-    positions.needsUpdate = true;
-  });
+    if (y < 0) y = 30;
+
+    positions.setXY(i, x, y);
+  }
+
+  positions.needsUpdate = true;
 }
 
 function updateDayNight(elapsed) {
@@ -1057,70 +1304,13 @@ function updateDayNight(elapsed) {
   sunLight.intensity = .35 + cycle * 1.35;
   ambientLight.intensity = .18 + cycle * .35;
   hemisphereLight.intensity = .55 + cycle * .8;
-
-  const dayColor = new THREE.Color(worldData.skyColor);
-  const nightColor = new THREE.Color("#080d25");
-
-  scene.background = nightColor.lerp(dayColor, brightness);
-  scene.fog.color.copy(scene.background);
 }
 
 /* =========================================
-   WORLD CREATION
+   INTERACTIONS
    ========================================= */
 
-function createWorld() {
-  worldTime = 0;
-  worldObjects = [];
-  locations = [];
-  creatures = [];
-  discoveries = [];
-  decisions = [];
-  previousEvents = [];
-  keys = {};
-  activePanels = [];
-  nearbyObject = null;
-
-  $("worldTitle").textContent = worldData.title;
-  $("worldDescription").textContent = worldData.description;
-
-  $("analysisPanel").classList.add("hidden");
-  $("journalPanel").classList.add("hidden");
-  $("locationsPanel").classList.add("hidden");
-  $("rulesPanel").classList.add("hidden");
-
-  initializeScene();
-  renderRules();
-  updateJournal();
-}
-
-function renderRules() {
-  $("rulesList").innerHTML = `
-    <div class="panel-section">
-      <h3>Scenario history</h3>
-      <p>${escapeHTML(worldData.history)}</p>
-    </div>
-    <div class="panel-section">
-      <h3>World environment</h3>
-      <p>${escapeHTML(worldData.terrain)}</p>
-      <span class="tag">${escapeHTML(worldData.biome)}</span>
-    </div>
-    <div class="panel-section">
-      <h3>Rules</h3>
-      ${createTextList(worldData.world_rules)}
-    </div>
-    <div class="panel-section">
-      <h3>Visual atmosphere</h3>
-      <p>${escapeHTML(worldData.visual_mood)}</p>
-    </div>
-  `;
-}
-
-/* =========================================
-   INTERACTION
-   ========================================= */
-
-function getHorizontalDistance(a, b) {
+function distanceXZ(a, b) {
   const dx = a.x - b.x;
   const dz = a.z - b.z;
   return Math.sqrt(dx * dx + dz * dz);
@@ -1130,45 +1320,23 @@ function findNearby() {
   nearbyObject = null;
   let closest = 3.5;
 
+  const check = (item, position) => {
+    const distance = distanceXZ(camera.position, position);
+
+    if (distance < closest) {
+      closest = distance;
+      nearbyObject = item;
+    }
+  };
+
   worldObjects.forEach(item => {
-    if (!item.interactable) return;
-
-    const distance = getHorizontalDistance(
-      camera.position,
-      { x: item.x, z: item.z }
-    );
-
-    if (distance < closest) {
-      closest = distance;
-      nearbyObject = item;
-    }
+    if (item.interactable) check(item, item);
   });
 
-  locations.forEach(item => {
-    const distance = getHorizontalDistance(
-      camera.position,
-      { x: item.x, z: item.z }
-    );
-
-    if (distance < closest) {
-      closest = distance;
-      nearbyObject = item;
-    }
-  });
+  locations.forEach(item => check(item, item));
 
   discoveries.forEach(item => {
-    if (item.found) return;
-
-    const position = item.group.position;
-    const distance = getHorizontalDistance(
-      camera.position,
-      position
-    );
-
-    if (distance < closest) {
-      closest = distance;
-      nearbyObject = item;
-    }
+    if (!item.found) check(item, item.group.position);
   });
 
   $("interactionHint").classList.toggle("hidden", !nearbyObject);
@@ -1182,9 +1350,8 @@ function findNearby() {
 function interact() {
   if (!nearbyObject) return;
 
-  if (nearbyObject.description && nearbyObject.group && nearbyObject.found !== undefined) {
-    if (nearbyObject.found) return;
-
+  if (nearbyObject.group && nearbyObject.found !== undefined &&
+      nearbyObject.description && nearbyObject.name === "Discovery") {
     nearbyObject.found = true;
     nearbyObject.group.visible = false;
 
@@ -1194,12 +1361,7 @@ function interact() {
     });
 
     updateJournal();
-
-    showInteraction(
-      "New discovery!",
-      nearbyObject.description
-    );
-
+    showInteraction("New discovery!", nearbyObject.description);
     return;
   }
 
@@ -1212,17 +1374,17 @@ function interact() {
   if (nearbyObject.meshes) {
     nearbyObject.discovered = true;
 
-    showInteraction(
-      nearbyObject.name,
-      nearbyObject.description || "You have discovered something in this reality."
-    );
-
     decisions.push({
       title: `Explored ${nearbyObject.name}`,
       description: nearbyObject.description
     });
 
     updateJournal();
+
+    showInteraction(
+      nearbyObject.name,
+      nearbyObject.description || "You discovered something in this reality."
+    );
   }
 }
 
@@ -1232,6 +1394,7 @@ function showInteraction(title, description) {
     <p>${escapeHTML(description)}</p>
     <p class="small-note">Your exploration has been recorded in the journal.</p>
   `;
+
   showModal("interactionModal");
 }
 
@@ -1244,7 +1407,7 @@ function applyWorldEffect(effect) {
   const z = camera.position.z - 8 - Math.random() * 8;
   const y = terrainHeight(x, z);
 
-  const effectColors = {
+  const colors = {
     energy: "#6ceaff",
     nature: "#73d69c",
     structures: "#a9b8ca",
@@ -1260,7 +1423,7 @@ function applyWorldEffect(effect) {
     gravity: "#ad83ff"
   };
 
-  const color = effectColors[effect] || "#70dfff";
+  const color = colors[effect] || "#70dfff";
 
   if (effect === "night") {
     scene.background = new THREE.Color("#070b25");
@@ -1272,7 +1435,7 @@ function applyWorldEffect(effect) {
 
   if (effect === "fog") {
     scene.fog = new THREE.FogExp2("#aabbd0", .025);
-    showToast("A mysterious fog spreads across the world.");
+    showToast("A mysterious fog spreads.");
     return;
   }
 
@@ -1280,7 +1443,7 @@ function applyWorldEffect(effect) {
     creatures.forEach(creature => {
       creature.group.position.y += 2.5;
     });
-    showToast("Objects and lifeforms begin to float.");
+    showToast("Lifeforms begin to float.");
     return;
   }
 
@@ -1314,11 +1477,11 @@ function applyWorldEffect(effect) {
 
   if (effect === "destroy") {
     const target = worldObjects.find(item => item.meshes?.length);
+
     if (target) {
-      target.meshes.forEach(mesh => {
-        mesh.visible = false;
-      });
+      target.meshes.forEach(mesh => mesh.visible = false);
     }
+
     showToast("Part of the environment has been destroyed.");
     return;
   }
@@ -1339,14 +1502,17 @@ function applyWorldEffect(effect) {
 
     flame.position.copy(fire.position);
     worldGroup.add(flame);
-    showToast("A fire appears in the environment.");
+
+    showToast("A fire appears.");
     return;
   }
 
-  const shape = effect === "nature" || effect === "grow" ? "tree" :
+  const shape =
+    effect === "nature" || effect === "grow" ? "tree" :
     effect === "structures" ? "building" :
     effect === "crystals" ? "crystal" :
-    effect === "freeze" ? "ice" : "sphere";
+    effect === "freeze" ? "ice" :
+    "sphere";
 
   const item = {
     name: `New ${shape}`,
@@ -1377,8 +1543,13 @@ function applyWorldEffect(effect) {
 async function createEvent() {
   if (!analysis || !worldData) return;
 
+  if (getModelStatus().state !== "ready") {
+    showToast("AI is still loading. You can explore your instant world meanwhile.");
+    return;
+  }
+
   $("eventBtn").disabled = true;
-  showToast("Creating a new scenario event...");
+  showToast("Creating a new AI story event...");
 
   try {
     const event = await generateStoryEvent(
@@ -1386,15 +1557,14 @@ async function createEvent() {
       analysis,
       worldData.history,
       discoveries.filter(item => item.found).map(item => item.description),
-      previousEvents,
-      message => showToast(message)
+      previousEvents
     );
 
     previousEvents.push(event.title);
     displayEvent(event);
   } catch (error) {
     console.error(error);
-    showToast(error.message || "Could not create a story event.");
+    showToast("Could not create a story event: " + error.message);
   } finally {
     $("eventBtn").disabled = false;
   }
@@ -1405,15 +1575,13 @@ function displayEvent(event) {
 
   $("eventBody").innerHTML = `
     <p>${escapeHTML(event.description)}</p>
-    <h3 style="color:#65e6ff;font:600 11px Orbitron;margin-top:20px">
-      WHAT WILL YOU DO?
-    </h3>
+    <h3 style="color:#65e6ff;font:600 11px Orbitron;margin-top:20px">WHAT WILL YOU DO?</h3>
     <div id="eventChoices"></div>
   `;
 
-  const choicesContainer = $("eventChoices");
+  const container = $("eventChoices");
 
-  event.choices.forEach((choice, index) => {
+  event.choices.forEach(choice => {
     const button = document.createElement("button");
     button.className = "choice-btn";
 
@@ -1436,7 +1604,7 @@ function displayEvent(event) {
       showToast("Your decision has changed this reality.");
     });
 
-    choicesContainer.appendChild(button);
+    container.appendChild(button);
   });
 
   showModal("eventModal");
@@ -1450,19 +1618,43 @@ function updateJournal() {
   const found = discoveries.filter(item => item.found);
 
   $("discoveryList").innerHTML = found.length
-    ? found.map(item => `
-        <div class="effect-item">${escapeHTML(item.description)}</div>
-      `).join("")
-    : "<p>No discoveries yet. Explore the world and interact with glowing objects.</p>";
+    ? found.map(item => `<div class="effect-item">${escapeHTML(item.description)}</div>`).join("")
+    : "<p>No discoveries yet. Explore glowing objects.</p>";
 
   $("decisionList").innerHTML = decisions.length
     ? decisions.slice().reverse().map(item => `
-        <div class="effect-item">
-          <strong>${escapeHTML(item.title)}</strong>
-          <div style="margin-top:5px">${escapeHTML(item.description)}</div>
-        </div>
-      `).join("")
+      <div class="effect-item">
+        <strong>${escapeHTML(item.title)}</strong>
+        <div style="margin-top:5px">${escapeHTML(item.description)}</div>
+      </div>
+    `).join("")
     : "<p>Your decisions will appear here.</p>";
+}
+
+/* =========================================
+   WORLD RULES
+   ========================================= */
+
+function renderRules() {
+  $("rulesList").innerHTML = `
+    <div class="panel-section">
+      <h3>Scenario history</h3>
+      <p>${escapeHTML(worldData.history)}</p>
+    </div>
+    <div class="panel-section">
+      <h3>Environment</h3>
+      <p>${escapeHTML(worldData.terrain)}</p>
+      <span class="tag">${escapeHTML(worldData.biome)}</span>
+    </div>
+    <div class="panel-section">
+      <h3>Rules of this universe</h3>
+      ${textList(worldData.world_rules)}
+    </div>
+    <div class="panel-section">
+      <h3>Visual atmosphere</h3>
+      <p>${escapeHTML(worldData.visual_mood)}</p>
+    </div>
+  `;
 }
 
 /* =========================================
@@ -1470,13 +1662,11 @@ function updateJournal() {
    ========================================= */
 
 function requestPointerLock() {
-  if (!renderer?.domElement) return;
-  renderer.domElement.requestPointerLock?.();
+  renderer?.domElement?.requestPointerLock?.();
 }
 
 document.addEventListener("pointerlockchange", () => {
-  isPointerLocked =
-    document.pointerLockElement === renderer?.domElement;
+  isPointerLocked = document.pointerLockElement === renderer?.domElement;
 });
 
 document.addEventListener("mousemove", event => {
@@ -1484,10 +1674,9 @@ document.addEventListener("mousemove", event => {
 
   yaw -= event.movementX * .0022;
   pitch -= event.movementY * .0022;
-
   pitch = Math.max(-1.35, Math.min(1.35, pitch));
 
-  camera.rotation.set(pitch, yaw, 0);
+  if (camera) camera.rotation.set(pitch, yaw, 0);
 });
 
 document.addEventListener("keydown", event => {
@@ -1495,10 +1684,6 @@ document.addEventListener("keydown", event => {
 
   if (event.code === "KeyE" && !event.repeat) {
     interact();
-  }
-
-  if (event.code === "Escape") {
-    isPointerLocked = false;
   }
 });
 
@@ -1510,9 +1695,11 @@ function updatePlayer(delta) {
   if (!camera) return;
 
   const direction = new THREE.Vector3();
+
   const forward = new THREE.Vector3(
     -Math.sin(yaw), 0, -Math.cos(yaw)
   );
+
   const right = new THREE.Vector3(
     Math.cos(yaw), 0, -Math.sin(yaw)
   );
@@ -1542,6 +1729,8 @@ function updatePlayer(delta) {
     camera.position.x,
     camera.position.z
   ) + 2.2;
+
+  camera.rotation.set(pitch, yaw, 0);
 }
 
 /* =========================================
@@ -1555,12 +1744,16 @@ function toggleSound() {
   if (soundEnabled) {
     try {
       audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
-      if (audioContext.state === "suspended") audioContext.resume();
+
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+
       showToast("Sound effects enabled.");
     } catch {
       soundEnabled = false;
       $("soundBtn").textContent = "♫ Sound: Off";
-      showToast("Audio is not supported by this browser.");
+      showToast("Audio is not supported.");
     }
   } else {
     showToast("Sound effects disabled.");
@@ -1596,12 +1789,10 @@ function playFootstep() {
 function animate() {
   if (!renderer || !scene || !camera) return;
 
-  requestAnimationFrame(animate);
+  animationId = requestAnimationFrame(animate);
 
   const delta = Math.min(clock.getDelta(), .04);
   const elapsed = clock.elapsedTime;
-
-  worldTime += delta;
 
   updatePlayer(delta);
   updateCreatures(delta, elapsed);
@@ -1613,12 +1804,13 @@ function animate() {
     if (item.found) return;
 
     item.group.rotation.y += delta * .7;
+
     item.group.position.y =
       terrainHeight(item.group.position.x, item.group.position.z) +
       1.5 + Math.sin(elapsed * 1.5 + index) * .22;
   });
 
-  locations.forEach((location, index) => {
+  locations.forEach(location => {
     location.group.children.forEach(child => {
       if (child.geometry?.type === "TorusGeometry") {
         child.rotation.z += delta * .45;
@@ -1662,17 +1854,34 @@ $("rulesBtn").addEventListener("click", () => {
 
 $("soundBtn").addEventListener("click", toggleSound);
 
+$("aiBadge").addEventListener("click", async () => {
+  const status = getModelStatus();
+
+  if (status.state === "error" || status.state === "idle") {
+    showToast("Trying to load the AI model again...");
+
+    try {
+      await retryAI();
+      showToast("AI model is ready. Generate another world to use it.");
+    } catch {
+      showToast("AI could not load. Instant mode remains available.");
+    }
+  } else if (status.state === "loading") {
+    showToast(status.message);
+  } else {
+    showToast("AI model is ready.");
+  }
+});
+
 $("exitBtn").addEventListener("click", () => {
+  simulationVersion++;
   document.exitPointerLock?.();
 
-  if (renderer) {
-    renderer.dispose();
-    renderer = null;
-  }
+  disposeScene();
 
-  sceneContainer.innerHTML = "";
-  exploration.classList.add("hidden");
-  home.classList.remove("hidden");
+  $("exploration").classList.add("hidden");
+  $("home").classList.remove("hidden");
+
   closeModal("interactionModal");
   closeModal("eventModal");
 
@@ -1704,8 +1913,10 @@ $("eventModal").addEventListener("click", event => {
 });
 
 /* =========================================
-   INITIAL STATE
+   INITIAL PAGE STATE
    ========================================= */
 
-console.log("WHAT IF? Alternate Reality Simulator loaded.");
-console.log("Waiting for a scenario question...");
+updateModelDisplay(getModelStatus());
+
+console.log("WHAT IF? Hybrid simulator loaded.");
+console.log("The AI model will load only after the visitor starts a simulation.");
