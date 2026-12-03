@@ -1,7 +1,7 @@
 // Cloudflare Worker: keeps your Anthropic key off the public site.
 // Deploy: dash.cloudflare.com > Workers > Create > paste this > Settings > Variables > add secret ANTHROPIC_KEY
 // Set ALLOWED to your GitHub Pages origin, e.g. https://yourname.github.io
-const ALLOWED = "https://YOURNAME.github.io";
+const ALLOWED = "https://nidhisharma2007.github.io";
 export default {
   async fetch(req, env) {
     const cors = {
