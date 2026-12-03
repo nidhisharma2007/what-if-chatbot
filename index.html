@@ -1,164 +1,297 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#070b16">
-<title>WHAT IF? | Alternate Reality Simulator</title>
+<title>What If? – walk into the answer</title>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800&display=swap');
-:root{--bg:#070b16;--panel:rgba(10,18,34,.92);--line:rgba(142,180,255,.2);--text:#edf4ff;--muted:#9aaac5;--cyan:#65e6ff;--blue:#648cff;--purple:#b48aff;--green:#72e5b0}
+:root{--ink:#06070d;--fg:#eef0ff;--mut:#9ea3c4;--ac:#7de2ff;--glass:rgba(8,9,20,.7);--line:rgba(255,255,255,.15)}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#17284b 0%,#090f20 48%,#050811 100%);color:var(--text);font-family:"DM Sans",sans-serif}
-button,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}
-#home{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:30px 18px;position:relative;overflow:hidden}
-#home:before,#home:after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;filter:blur(100px);opacity:.17;pointer-events:none}
-#home:before{background:#367dff;top:-200px;left:-130px}#home:after{background:#a24dff;bottom:-240px;right:-120px}
-.home-card{position:relative;z-index:1;width:min(850px,100%);padding:clamp(24px,5vw,54px);border:1px solid var(--line);border-radius:26px;background:rgba(9,15,30,.82);box-shadow:0 25px 100px #0006;backdrop-filter:blur(20px)}
-.eyebrow{color:var(--cyan);font:600 11px Orbitron,sans-serif;letter-spacing:3px;text-transform:uppercase}
-h1{margin:17px 0 8px;font:800 clamp(42px,8vw,76px) Orbitron,sans-serif;letter-spacing:-3px;line-height:1.05}
-h1 span{background:linear-gradient(100deg,#fff,#72ddff 48%,#b18aff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.subtitle{max-width:650px;color:var(--muted);line-height:1.7}
-.question-label{display:block;margin:30px 0 10px;font-weight:600}
-#questionInput{width:100%;min-height:125px;resize:vertical;padding:18px;border-radius:15px;border:1px solid #7eabff47;outline:none;background:#040a17;color:white;font-size:16px;line-height:1.6}
-#questionInput:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #65e6ff17}
-#questionInput::placeholder{color:#71809c}
-.examples{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 22px}
-.example{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:#b8c9e6;background:#16243f8c;font-size:12px}
-.example:hover{border-color:var(--cyan);color:white}
-.primary-btn{border:0;border-radius:12px;padding:14px 22px;color:#06101b;background:linear-gradient(100deg,#72e8ff,#a5a0ff);font-weight:800;box-shadow:0 8px 30px #59b9ff30}
-.primary-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.small-note{color:#8191ad;font-size:12px;margin-top:14px;line-height:1.6}
-.model-status{display:flex;align-items:center;gap:9px;margin-top:20px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#101c32a8;color:#b9c9df;font-size:12px;line-height:1.5}
-.status-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#8493aa}
-.status-dot.ready{background:#72e5b0;box-shadow:0 0 10px #72e5b0}
-.status-dot.loading{background:#ffd27a;animation:pulse 1.1s infinite}
-.status-dot.error{background:#ff8295}
-@keyframes pulse{50%{opacity:.3}}
-#loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:#030710ed;text-align:center}
-.loader-ring{width:55px;height:55px;border:3px solid #65e6ff26;border-top-color:var(--cyan);border-right-color:var(--purple);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 22px}
-@keyframes spin{to{transform:rotate(360deg)}}
-#exploration{position:fixed;inset:0;overflow:hidden;background:#050b18}
-#scene{position:absolute;inset:0}#scene canvas{display:block;width:100%;height:100%}
-.hud{position:absolute;z-index:3;pointer-events:none}
-.hud button,.hud .interactive{pointer-events:auto}
-.topbar{top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.glass{background:#070d1bc7;border:1px solid var(--line);border-radius:13px;backdrop-filter:blur(14px);box-shadow:0 8px 30px #0003}
-.world-heading{padding:12px 15px;max-width:min(520px,60vw)}
-#worldTitle{font:600 14px Orbitron,sans-serif}#worldDescription{color:#aebdd4;font-size:11px;margin-top:6px;line-height:1.5}
-.top-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
-.hud-btn{border:1px solid var(--line);border-radius:10px;background:#081123d4;color:#e8f3ff;padding:10px 12px;font-size:12px}
-.hud-btn:hover{border-color:var(--cyan)}
-#aiBadge{font-size:10px;color:#ffd27a;padding:7px 10px;border:1px solid #ffd27a44;border-radius:9px;background:#1a1a24}
-#aiBadge.ready{color:var(--green);border-color:#72e5b055}
-.bottom-left{left:14px;bottom:14px;max-width:330px;padding:12px 14px;color:#b5c5df;font-size:11px;line-height:1.7}
-.bottom-right{right:14px;bottom:14px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
-.crosshair{position:absolute;z-index:2;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;opacity:.8}
-.crosshair:before,.crosshair:after{content:"";position:absolute;background:#e1f5ffe6;box-shadow:0 0 8px var(--cyan)}
-.crosshair:before{width:1px;height:18px;left:8px}.crosshair:after{height:1px;width:18px;top:8px}
-#interactionHint{position:absolute;z-index:4;left:50%;bottom:100px;transform:translateX(-50%);padding:10px 16px;color:white;background:#050c1add;border:1px solid var(--line);border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}
-.side-panel{position:absolute;z-index:5;top:90px;right:14px;bottom:82px;width:min(360px,calc(100vw - 28px));padding:18px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:17px;backdrop-filter:blur(18px);box-shadow:0 20px 60px #0006}
-.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
-.panel-head h2{margin:0;font:600 14px Orbitron,sans-serif}
-.close-btn{border:0;background:transparent;color:#9fb0ca;font-size:22px}
-.panel-section{margin:16px 0}.panel-section h3{margin:0 0 8px;color:var(--cyan);font:600 10px Orbitron,sans-serif;letter-spacing:1.3px;text-transform:uppercase}
-.panel-section p,.panel-section li{color:#c0cde1;font-size:12px;line-height:1.65}
-.panel-section ul{padding-left:18px;margin:7px 0}
-.effect-item{margin:7px 0;padding:10px;background:#22345270;border:1px solid #8eb4ff1a;border-radius:9px;color:#c7d5eb;font-size:12px;line-height:1.5}
-.timeline-item{border-left:2px solid var(--blue);padding:2px 0 12px 12px;margin-left:4px;color:#c8d6ec;font-size:12px;line-height:1.55}
-.timeline-item strong{color:white;display:block;margin-bottom:3px}
-.modal-backdrop{position:fixed;z-index:10;inset:0;display:grid;place-items:center;padding:18px;background:#02050dbb;backdrop-filter:blur(7px)}
-.modal{width:min(620px,100%);max-height:85vh;overflow-y:auto;padding:22px;background:#0b1427;border:1px solid var(--line);border-radius:18px;box-shadow:0 25px 90px #0008}
-.modal h2{margin:0 0 12px;font:600 17px Orbitron,sans-serif}.modal p{color:#c0cde1;font-size:13px;line-height:1.7}
-.choice-btn{display:block;width:100%;margin:9px 0;padding:12px;text-align:left;color:white;background:#253a5e85;border:1px solid var(--line);border-radius:10px}
-.choice-btn:hover{border-color:var(--cyan)}.choice-btn small{display:block;color:#9eafca;margin-top:5px;line-height:1.5}
-.tag{display:inline-block;margin:3px 4px 3px 0;padding:5px 8px;border:1px solid var(--line);border-radius:99px;color:#b9d9f6;font-size:10px}
-#toast{position:fixed;z-index:30;left:50%;bottom:24px;transform:translateX(-50%);padding:11px 16px;background:#172843;border:1px solid var(--line);border-radius:10px;color:white;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
-#toast.show{opacity:1}
-@media(max-width:650px){.topbar{flex-direction:column}.world-heading{max-width:100%}.top-actions{justify-content:flex-start}.bottom-left{display:none}.side-panel{top:160px;bottom:75px}.hud-btn{padding:9px 10px}}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--fg);font-family:"Familjen Grotesk",system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}.hidden{display:none!important}
+#home{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:radial-gradient(70vmax 50vmax at 15% 0,#1b3a6b66,transparent),radial-gradient(60vmax 40vmax at 100% 100%,#6b1b5a55,transparent),var(--ink);transition:opacity .8s,transform .8s}
+#home.leaving{opacity:0;transform:scale(1.2)}
+h1{font-size:clamp(3rem,12vw,8rem);font-weight:700;letter-spacing:-.05em;margin:0;line-height:.9}
+.sub{color:var(--mut);max-width:34rem;margin:18px 0 26px;line-height:1.5}
+.ask{display:flex;gap:10px;width:min(640px,100%);background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:8px}
+.ask textarea,.ask input{flex:1;background:none;border:0;resize:none;outline:none;padding:10px 12px;min-width:0}
+.go{background:var(--ac);color:#04121a;border:0;border-radius:11px;padding:0 20px;font-weight:700;min-height:44px}.go:disabled{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;max-width:680px}
+.chip{background:none;border:1px solid var(--line);border-radius:99px;padding:7px 14px;color:var(--mut);font-size:.9rem}.chip:hover{color:var(--fg);border-color:var(--ac)}
+.status{margin-top:20px;font-size:.85rem;color:var(--mut)}.status button{background:none;border:0;text-decoration:underline;color:var(--fg);padding:0}
+#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;gap:10px;align-items:flex-start;padding:14px;pointer-events:none}.hud>*{pointer-events:auto}
+.pill{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:9px 14px;backdrop-filter:blur(10px)}
+#wt{flex:1;pointer-events:none;text-shadow:0 2px 12px #000;font-weight:700;font-size:1.15rem;padding-top:8px}#wt small{display:block;font-weight:400;font-size:.78rem;color:var(--mut);margin-top:2px}
+#meters{display:flex;flex-direction:column;gap:6px;min-width:150px;font-size:.78rem}
+.m{display:grid;grid-template-columns:78px 1fr;gap:8px;align-items:center}.m b{height:6px;background:#fff2;border-radius:9px;overflow:hidden;display:block}.m i{display:block;height:100%;background:var(--ac);transition:width 1.2s}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9;pointer-events:none}
+#card{position:fixed;left:50%;top:92px;transform:translateX(-50%);width:min(430px,calc(100% - 28px));background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:14px 16px;backdrop-filter:blur(12px)}
+#card p{margin:6px 0 10px;line-height:1.45}#card button{background:none;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:.85rem}
+#futures{position:fixed;right:14px;top:74px;width:min(320px,calc(100% - 28px));max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#futures div{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:.9rem;line-height:1.4;backdrop-filter:blur(10px)}#futures b{display:block;margin-bottom:3px}
+.dock{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(780px,calc(100% - 20px));display:flex;flex-direction:column;gap:8px}
+#log{max-height:16vh;overflow:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
+.msg{padding:8px 13px;border-radius:14px;max-width:90%;line-height:1.45;font-size:.95rem;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.msg.me{align-self:flex-end;background:var(--ac);color:#04121a;border-color:transparent}.msg.sys{font-style:italic;color:var(--mut)}
+.row{display:flex;gap:8px;align-items:center}.dock .ask{flex:1;padding:4px 4px 4px 8px}
+.pad{display:flex;gap:6px}.pad button{width:46px;height:46px;border-radius:12px;background:var(--glass);border:1px solid var(--line);touch-action:none}
+.dock .chips{margin:0;justify-content:flex-start;gap:6px}.dock .chip{background:var(--glass);color:var(--fg);font-size:.82rem;padding:5px 11px}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 20%,var(--ac));mix-blend-mode:screen}#flash.on{animation:fl 1.2s ease-out}
+@keyframes fl{0%{opacity:.9}100%{opacity:0}}
+dialog{background:#10122a;color:var(--fg);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(440px,92vw)}dialog::backdrop{background:#000a}
+dialog label{display:block;margin:12px 0 4px;font-size:.88rem;color:var(--mut)}dialog input{width:100%;background:#0003;border:1px solid var(--line);border-radius:10px;padding:10px}dialog p{font-size:.82rem;color:var(--mut);line-height:1.45}
+@media(prefers-reduced-motion:reduce){#flash.on{animation:none}#home{transition:none}}
 </style>
 </head>
 <body>
-<main id="home">
-<section class="home-card">
-  <div class="eyebrow">Explore realities beyond imagination</div>
-  <h1><span>WHAT IF?</span></h1>
-  <p class="subtitle">Change one condition of reality. Discover what could happen next. Ask a question, analyse its consequences, and step inside an alternate world.</p>
-  <label class="question-label" for="questionInput">What would you like to explore?</label>
-  <textarea id="questionInput" placeholder="Example: What if the Sun suddenly disappeared?&#10;&#10;Ask about science, nature, humans, history, technology, society, or an imaginative world..."></textarea>
-  <div class="examples">
-    <button class="example" data-question="What if the Sun disappeared tomorrow?">☀️ Sun disappears</button>
-    <button class="example" data-question="What if humans could live forever?">🧬 Immortal humans</button>
-    <button class="example" data-question="What if gravity suddenly stopped working?">🌌 No gravity</button>
-    <button class="example" data-question="What if dinosaurs never became extinct?">🦖 Dinosaurs survive</button>
-    <button class="example" data-question="What if artificial intelligence governed the world?">🤖 AI governs</button>
-  </div>
-  <button id="generateBtn" class="primary-btn">Enter Alternate Reality →</button>
-  <div class="model-status">
-    <span id="homeStatusDot" class="status-dot"></span>
-    <span id="homeStatusText">AI model not loaded. Your first world will start instantly.</span>
-  </div>
-  <p class="small-note">The first AI download happens in the background while you explore. This browser-based experience uses an open-source model. AI results are hypothetical, not verified predictions.</p>
+<section id="home">
+  <h1>What If?</h1>
+  <p class="sub">Ask a what-if. The AI builds that world in 3D and you step inside it: look around, walk its streets, meet the people who live there, and keep asking.</p>
+  <div class="ask"><textarea id="q" rows="2" placeholder="What if humans never needed sleep?" aria-label="Your what-if question"></textarea><button class="go" id="enter">Enter world</button></div>
+  <div class="chips" id="chips"></div>
+  <div class="status"><span id="mode"></span> <button id="cfg">Settings</button></div>
 </section>
-</main>
-
-<section id="loading" class="hidden">
-  <div><div class="loader-ring"></div><div id="loadingTitle">Creating your reality...</div><div id="loadingMessage">Preparing your world.</div></div>
+<section id="world" class="hidden">
+  <canvas id="cv" aria-label="3D world. Use W A S D to move, mouse or drag to look."></canvas><div id="cross"></div>
+  <div class="hud"><button class="pill" id="exit">Leave world</button><div id="wt"></div><button class="pill" id="fbtn">Possible futures</button><button class="pill" id="mbtn" aria-label="Show world stats">📊</button><button class="pill" id="snd" aria-label="Toggle sound">🔊</button><div class="pill hidden" id="meters"></div></div>
+  <div id="futures" class="hidden"></div><div id="card" class="hidden"></div>
+  <div class="dock"><div id="log" aria-live="polite"></div><div class="chips hidden" id="sug"></div><div class="chips hidden" id="acts"></div>
+    <div class="row"><button class="pill hidden" id="endtalk">End chat</button><button class="pill" id="ibtn" aria-label="Show ideas and actions">💡</button><div class="pad"><button id="F" aria-label="Walk forward">▲</button><button id="B" aria-label="Walk back">▼</button></div>
+      <div class="ask"><input id="fq" placeholder="Ask something inside this world…" aria-label="Follow-up question"><button class="go" id="send">Ask</button></div></div></div>
+  <div id="flash"></div>
 </section>
+<dialog id="dlg"><h3 style="margin:0 0 4px">Settings</h3>
+  <p>Without a key the app runs an offline demo world. Add an Anthropic API key (stored only in this browser) or a proxy URL for fully generated worlds.</p>
+  <label for="k">Anthropic API key</label><input id="k" type="password" placeholder="sk-ant-…" autocomplete="off">
+  <label for="m">Model</label><input id="m" placeholder="claude-sonnet-5-5">
+  <label for="e">Proxy URL (optional, hides your key)</label><input id="e" placeholder="https://your-worker.workers.dev">
+  <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="chip" id="cx">Cancel</button><button class="go" id="sv">Save</button></div></dialog>
 
-<main id="exploration" class="hidden">
-  <div id="scene"></div>
-  <div class="crosshair"></div>
-  <header class="hud topbar">
-    <div class="glass world-heading">
-      <div id="worldTitle">Alternate Reality</div>
-      <div id="worldDescription">A new world is forming...</div>
-    </div>
-    <div class="top-actions interactive">
-      <span id="aiBadge">● Instant world</span>
-      <button class="hud-btn" id="analysisBtn">◈ Scenario analysis</button>
-      <button class="hud-btn" id="eventBtn">✦ Story event</button>
-      <button class="hud-btn" id="soundBtn">♫ Sound: Off</button>
-      <button class="hud-btn" id="exitBtn">Exit universe</button>
-    </div>
-  </header>
-  <div class="hud glass bottom-left"><strong>EXPLORATION CONTROLS</strong><br>WASD — Move | Mouse — Look<br>E — Interact | Shift — Run<br>Click the world to capture the mouse.</div>
-  <div class="hud bottom-right">
-    <button class="hud-btn" id="journalBtn">📖 Journal</button>
-    <button class="hud-btn" id="locationsBtn">⌖ Locations</button>
-    <button class="hud-btn" id="rulesBtn">◇ World rules</button>
-  </div>
-  <div id="interactionHint" class="hidden">Press E to interact</div>
+<script>
+const $=s=>document.querySelector(s);
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const EX=["What if humans never needed sleep?","What if the internet disappeared for a month?","What if AI replaced 80% of office jobs?","What if gravity were half as strong?","What if it never stopped raining?"];
+EX.forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{$('#q').value=t;$('#q').focus()};$('#chips').append(b)});
 
-  <aside id="analysisPanel" class="side-panel hidden">
-    <div class="panel-head"><h2>Scenario analysis</h2><button class="close-btn" data-close="analysisPanel">×</button></div>
-    <div id="analysisContent"></div>
-  </aside>
-  <aside id="journalPanel" class="side-panel hidden">
-    <div class="panel-head"><h2>Explorer journal</h2><button class="close-btn" data-close="journalPanel">×</button></div>
-    <div class="panel-section"><h3>Discoveries</h3><div id="discoveryList"><p>No discoveries yet.</p></div></div>
-    <div class="panel-section"><h3>Decisions made</h3><div id="decisionList"><p>No decisions yet.</p></div></div>
-  </aside>
-  <aside id="locationsPanel" class="side-panel hidden">
-    <div class="panel-head"><h2>Explore locations</h2><button class="close-btn" data-close="locationsPanel">×</button></div>
-    <div id="locationList"></div>
-  </aside>
-  <aside id="rulesPanel" class="side-panel hidden">
-    <div class="panel-head"><h2>Rules of this universe</h2><button class="close-btn" data-close="rulesPanel">×</button></div>
-    <div id="rulesList"></div>
-  </aside>
-</main>
+/* ---------- AI ---------- */
+const SYS=`You are the engine of "What If?", an alternate-reality simulator. The visitor poses a what-if and then WALKS INSIDE the resulting 3D world in first person. Reply with ONLY one JSON object, no markdown:
+{"title":"short world name","narration":"2-4 vivid second-person present-tense sentences","sky":["#top","#horizon"],"ground":"#hex","accent":"#hex","particles":"none|rain|snow|embers|stars|dust|glitch|fireflies","darkness":0-1,
+"scenarios":[{"label":"Best case","text":"..."},{"label":"Most likely","text":"..."},{"label":"Worst case","text":"..."}],
+"props":[{"emoji":"🛏️","label":"short","note":"1-2 sentences on a concrete consequence"}] (4-6),
+"npcs":[{"emoji":"🧑‍🔬","name":"first name","line":"1-2 sentences, first person, in character"}] (2-3),
+"meters":[{"name":"Economy","value":0-100}] (3-4),
+"setting":"city|forest|desert|ocean|snow|space|ruins|farm|hills","sun":"one emoji in the sky e.g. ☀️🌙🪐🌑 or none","decor":["4-6 scenery emoji that make the place recognisable"],"reactions":[{"name":"exact npc name","line":"that person's own spoken reaction to the visitor's latest message, first person, 1-2 sentences"}] (1-3, different npcs, each with their own opinion),"ask":["3 short, intriguing follow-up questions"]}
+The world must LOOK like the situation (a flood becomes ocean, endless heat becomes desert): choose setting, sun, decor, colors and particles to match. Be concrete, plausible and surprising: second-order effects, winners and losers. For follow-ups the visitor stands inside the same world: answer in the narration, then evolve the world (props, npcs, meters, mood) to reflect what changed. Stay consistent: keep the title, recurring npcs and props unless the answer changes them, and move meters by realistic amounts from their previous values. For time jumps show the changed society (new props, older npcs, different sky). For crises show real damage and how people cope. Keep every string under 200 characters so the JSON is never truncated. Always answer the visitor's question directly and concretely in the narration, and never tell them to go somewhere or visit something: the people react to them where they stand. Never break character and never output anything except the JSON object.`;
+let hist=[],ideas=false;
+const live=()=>store.get('wi_key')||store.get('wi_ep');
+async function call(system,messages,max){
+  const key=store.get('wi_key'),ep=store.get('wi_ep');
+  const r=await fetch(ep||'https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:store.get('wi_model')||'claude-sonnet-5-5',max_tokens:max,system,messages})});
+  if(!r.ok)throw new Error((await r.text()).slice(0,140));
+  const d=await r.json();return(d.content||[]).map(c=>c.text||'').join('');
+}
+function pj(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<0)throw new Error('No JSON');const j=t.slice(a,b+1);try{return JSON.parse(j)}catch(e){return JSON.parse(j.replace(/,\s*([}\]])/g,'$1'))}}
+async function ai(text,first){
+  if(!live())return offline(text,first);
+  const content=first?`What if: ${text}`:`The visitor, standing inside this world, says: ${text}`;
+  let txt,w;for(let t=0;t<2;t++){txt=await call(SYS,hist.slice(-6).concat({role:'user',content}),1800);try{w=pj(txt);break}catch(e){if(t)throw e}}
+  hist.push({role:'user',content},{role:'assistant',content:txt});return w;
+}
+const TH=[
+ [/sleep|tired|rest/i,['The Sleepless World',['#070b24','#4b3b8f'],'#15122f','#ffd36e','stars',.35,'city','🌙',['☕','💡','🏭','📚'],['What do people do at 4am?','Did dreams disappear?','Who got rich?'],
+  [['🛏️','Museum of beds','Beds became antiques. Furniture giants collapsed within five years.'],['☕','Midnight café','Nights are as busy as days, so cities never go quiet.'],['🏭','Endless shifts','Factories never pause, and nobody is sure when the weekend is.'],['📚','Night library','Humanity reads more than ever.']],
+  [['🧑‍🍳','Raj','I have not locked my kitchen door in nine years.'],['🧑‍⚕️','Lena','We lost dreams, and nobody expected to miss them so much.']],[['Productivity',88],['Wellbeing',46],['Quiet',12]]]],
+ [/internet|wifi|online/i,['The Offline Month',['#0c1a14','#27463a'],'#0f1d17','#6bffb0','glitch',.2,'city','🌙',['📞','📰','🗺️','📻'],['How do people pay for food?','What happens to hospitals?','Does anyone enjoy it?'],
+  [['📞','Landline queue','Old phones come out of drawers and lines stretch down the block.'],['🏧','Dead ATM','Card payments fail. Cash is king again.'],['🗺️','Paper maps','Strangers ask each other for directions and sometimes talk.'],['📰','Newsstand rush','Printed papers sell out by 8am.']],
+  [['🧑‍💻','Priya','Half my work lives in the cloud. I am pretending to love this.'],['👵','Mrs. Ocampo','Finally the grandkids visit instead of texting.']],[['Commerce',28],['Connection',62],['Panic',70]]]],
+ [/rain|flood|water|sea/i,['The Endless Rain',['#1a2733','#4d6577'],'#16232b','#7bc8ff','rain',.4,'ocean','🌫️',['🌊','⛵','🏚️','☂️'],['Where does everyone live?','What grows now?','Who profits?'],
+  [['⛵','Rooftop harbor','Boats tie up to what used to be second floors.'],['🌾','Floating farms','Rafts of rice and algae feed the district.'],['☂️','Umbrella market','The only business that never closes.'],['🏚️','Drowned street','Ground floors are fish homes now.']],
+  [['🧑‍🌾','Mei','We farm on water. My grandmother would laugh.'],['👨‍✈️','Tomas','I ferry people to work. Business is good.']],[['Dry land',18],['Food',55],['Hope',48]]]],
+ [/./,['A Different Tomorrow',['#0e0a1f','#5a2d6e'],'#1a1030','#7de2ff','fireflies',.2,'hills','🌙',['🌳','🌀','🏘️','🕯️'],['What changed first?','Who loses the most?','What would you fix?'],
+  [['🌀','The ripple','Small changes spread. Every system adapts differently.'],['🏘️','New neighborhoods','People rearrange their lives around the new normal.'],['📈','Winners board','Some industries boom overnight.'],['🕯️','Old ways','A few people keep the old routines alive.']],
+  [['🧑‍🌾','Ines','At first it was chaos. Now it is just Tuesday.'],['🧒','Kofi','I do not remember how it used to be, and I like it.']],[['Change',80],['Stability',40],['Hope',58]]]]];
+function offline(q,first){
+  if(!first&&offline.base){const b={...offline.base};b.narration=`You ask: "${q}". The air shifts. Every answer here is a trade-off, and someone nearby has a strong opinion about it.`;b.reactions=(b.npcs||[]).map(n=>({name:n.name,line:`About "${q}"? ${n.line}`}));b.props=[...b.props.slice(1),{emoji:'🔔',label:'Unexpected echo',note:'Your question sends ripples through the neighborhood.'}];return b}
+  const t=TH.find(x=>x[0].test(q))[1];
+  const w={title:t[0],narration:`You step out into a world where it really happened: "${q}". Look around, walk, and talk to the people who live here.`,sky:t[1],ground:t[2],accent:t[3],particles:t[4],darkness:t[5],setting:t[6],sun:t[7],decor:t[8],ask:t[9],
+   scenarios:[{label:'Best case',text:'Society adapts fast and the benefits outweigh the disruption.'},{label:'Most likely',text:'A messy decade of adjustment: clear winners, clear losers, new habits that stick.'},{label:'Worst case',text:'Change outpaces institutions. Inequality and instability grow before anyone can respond.'}],
+   props:t[10].map(a=>({emoji:a[0],label:a[1],note:a[2]})),npcs:t[11].map(a=>({emoji:a[0],name:a[1],line:a[2]})),meters:t[12].map(a=>({name:a[0],value:a[1]}))};
+  offline.base=w;return w;
+}
 
-<div id="interactionModal" class="modal-backdrop hidden">
-  <div class="modal"><div class="panel-head"><h2 id="interactionTitle">Discovery</h2><button class="close-btn" data-close="interactionModal">×</button></div><div id="interactionBody"></div></div>
-</div>
-<div id="eventModal" class="modal-backdrop hidden">
-  <div class="modal"><div class="panel-head"><h2 id="eventTitle">A new event</h2><button class="close-btn" data-close="eventModal">×</button></div><div id="eventBody"></div></div>
-</div>
-<div id="toast"></div>
+/* ---------- 3D engine ---------- */
+const cv=$('#cv'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,.1,500);cam.rotation.order='YXZ';sc.add(cam);
+const hemi=new THREE.HemisphereLight(0xffffff,0x222233,1),sunL=new THREE.DirectionalLight(0xffffff,.8),lamp=new THREE.PointLight(0xffffff,.7,30);
+sunL.position.set(40,60,20);sc.add(hemi,sunL);cam.add(lamp);
+const G=new THREE.Group();sc.add(G);
+const rs=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',rs);rs();
+const rnd=(()=>{let s=11;return()=>(s=(s*16807)%2147483647)/2147483647})();
+const AMP={city:.15,desert:1.3,hills:2.2,forest:.9,snow:1.3,ocean:0,space:.5,ruins:.6,farm:.4};
+let AM=.5;
+const H=(x,z)=>{const f=Math.min(1,Math.max(0,(Math.hypot(x,z)-16)/22));return(Math.sin(x*.07)*Math.cos(z*.06)*3+Math.sin(x*.19+z*.13)*.8)*f*AM};
+const tc={};
+function spr(t,s,fog=true){let tx=tc[t];if(!tx){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.font='96px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,70);tx=tc[t]=new THREE.CanvasTexture(c)}
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,fog}));m.scale.set(s,s,1);return m}
+function lab(t){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='600 30px sans-serif';x.textAlign='center';x.fillStyle='#fff';x.shadowColor='#000';x.shadowBlur=6;x.fillText(t,128,42);
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));m.scale.set(4,1,1);return m}
+let W=null,ents=[],follow=[],pts=null,ptype='none',found=new Set(),talking=null,near=null;
+const P={x:0,z:0,yaw:0,pitch:0};
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script type="module" src="./world.js"></script>
+function setWorld(w){
+  W=w;while(G.children.length){const o=G.children[0];G.remove(o);o.traverse(c=>c.geometry&&c.geometry.dispose())}
+  follow=[];const st=w.setting||'city';AM=AMP[st]??.5;
+  const top=new THREE.Color(w.sky?.[0]||'#0a0a20'),hor=new THREE.Color(w.sky?.[1]||'#334'),gc=new THREE.Color(w.ground||'#222'),ac=new THREE.Color(w.accent||'#7de2ff'),dk=+w.darkness||0;
+  document.documentElement.style.setProperty('--ac','#'+ac.getHexString());
+  sc.fog=new THREE.Fog(hor,18,70+(1-dk)*90);
+  hemi.color.copy(top).lerp(new THREE.Color(1,1,1),.55);hemi.groundColor.copy(gc);hemi.intensity=1.05-dk*.55;
+  sunL.color.set(0xfff0d8);sunL.intensity=.9-dk*.6;lamp.color.copy(ac);lamp.intensity=.5+dk;
+  /* sky dome */
+  const sg=new THREE.SphereGeometry(400,20,14),cols=[],pa=sg.attributes.position;
+  for(let i=0;i<pa.count;i++){const t=Math.max(0,Math.min(1,(pa.getY(i)+40)/260)),c=hor.clone().lerp(top,t);cols.push(c.r,c.g,c.b)}
+  sg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  const sky=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));G.add(sky);follow.push(sky);
+  if(dk>.2||w.particles==='stars'||st==='space'){const a=[];for(let i=0;i<700;i++){const u=rnd()*6.283,v=Math.acos(rnd()*.95),r=380;a.push(r*Math.sin(v)*Math.cos(u),r*Math.cos(v),r*Math.sin(v)*Math.sin(u))}
+    const sg2=new THREE.BufferGeometry();sg2.setAttribute('position',new THREE.Float32BufferAttribute(a,3));const s=new THREE.Points(sg2,new THREE.PointsMaterial({size:2,color:0xffffff,fog:false,sizeAttenuation:false}));G.add(s);follow.push(s)}
+  if(w.sun&&w.sun!=='none'){const s=spr(w.sun,90,false);s.position.set(-120,110,-250);G.add(s);follow.push(s)}
+  /* ground */
+  const gg=new THREE.PlaneGeometry(420,420,70,70);gg.rotateX(-Math.PI/2);const gp=gg.attributes.position;for(let i=0;i<gp.count;i++)gp.setY(i,H(gp.getX(i),gp.getZ(i)));gg.computeVertexNormals();
+  const gm=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({color:gc,flatShading:true,roughness:1}));G.add(gm);
+  if(st==='ocean'){gm.position.y=-2;const pl=new THREE.Mesh(new THREE.CylinderGeometry(24,24,.6,28),new THREE.MeshStandardMaterial({color:gc.clone().lerp(new THREE.Color(1,1,1),.2),flatShading:true}));pl.position.y=-.3;G.add(pl);
+    const wt=new THREE.Mesh(new THREE.PlaneGeometry(420,420),new THREE.MeshStandardMaterial({color:hor.clone().lerp(ac,.25),transparent:true,opacity:.75,roughness:.2,metalness:.3}));wt.rotation.x=-Math.PI/2;wt.position.y=-1;G.add(wt)}
+  /* scenery */
+  const dark=gc.clone().lerp(hor,.3),mid=gc.clone().lerp(new THREE.Color(1,1,1),.2),leaf=gc.clone().lerp(ac,.25).lerp(new THREE.Color(0,.3,.1),.3);
+  const M=(c,e)=>new THREE.MeshStandardMaterial({color:c,flatShading:true,emissive:e||0,emissiveIntensity:.7});
+  const n=st==='city'?70:st==='space'?40:90;
+  for(let i=0;i<n;i++){
+    const a=rnd()*6.283,r=26+rnd()*150,x=Math.cos(a)*r,z=Math.sin(a)*r,y=H(x,z);let m;
+    if(st==='city'||st==='ruins'){const h=st==='ruins'?3+rnd()*9:8+rnd()*42,b=3+rnd()*6;m=new THREE.Mesh(new THREE.BoxGeometry(b,h,b),M(i%3?dark:mid,i%4===0?ac:0));m.position.set(x,y+h/2,z);if(st==='ruins')m.rotation.z=(rnd()-.5)*.3}
+    else if(st==='desert'){const s=3+rnd()*6;m=new THREE.Mesh(new THREE.SphereGeometry(s,8,6),M(mid));m.scale.y=.4;m.position.set(x,y,z)}
+    else if(st==='space'){m=new THREE.Mesh(new THREE.IcosahedronGeometry(1+rnd()*5,0),M(dark,i%5===0?ac:0));m.position.set(x,y+rnd()*40,z)}
+    else if(st==='ocean'){m=new THREE.Mesh(new THREE.DodecahedronGeometry(2+rnd()*5,0),M(mid));m.position.set(x,-1.5,z)}
+    else if(st==='farm'){if(rnd()<.25){m=new THREE.Mesh(new THREE.BoxGeometry(8,5,6),M(mid,ac));m.position.set(x,y+2.5,z)}else{m=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,2,8),M(dark));m.position.set(x,y+1,z)}}
+    else if(st==='hills'&&r>100){const h=20+rnd()*40;m=new THREE.Mesh(new THREE.ConeGeometry(h*.8,h,6),M(dark));m.position.set(x,y+h/2,z)}
+    else{const h=4+rnd()*6,sn=st==='snow';m=new THREE.Group();const tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,h*.4,6),M(0x4a3524)),cn=new THREE.Mesh(new THREE.ConeGeometry(h*.35,h,7),M(sn?0xdde8f0:leaf));cn.position.y=h*.6;tr.position.y=h*.2;m.add(tr,cn);m.position.set(x,y,z)}
+    G.add(m)}
+  /* emoji scenery billboards */
+  const dc=[].concat(w.decor||['🌳']);for(let i=0;i<24;i++){const a=rnd()*6.283,r=14+rnd()*90,x=Math.cos(a)*r,z=Math.sin(a)*r,s=4+rnd()*7,d=spr(dc[i%dc.length],s);d.position.set(x,H(x,z)+s*.45,z);G.add(d)}
+  /* props + people */
+  const items=[],pr=(w.props||[]).map(p=>({k:'prop',e:p.emoji,name:p.label,text:p.note})),np=(w.npcs||[]).map(p=>({k:'npc',e:p.emoji,name:p.name,text:p.line}));
+  while(pr.length||np.length){if(pr.length)items.push(pr.shift());if(np.length)items.push(np.shift());if(pr.length)items.push(pr.shift())}
+  ents=items.map((o,i)=>{const a=-Math.PI/2+i/items.length*6.283,r=9+(i%3)*4.5,x=Math.cos(a)*r,z=Math.sin(a)*r,y=H(x,z),g=new THREE.Group();g.position.set(x,y,z);
+    if(o.k==='npc'){const col=new THREE.Color().setHSL(rnd(),.5,.45),b=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,1.2,10),M(col)),hd=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),M(0xe8c4a0));b.position.y=.6;hd.position.y=1.5;
+      const em=spr(o.e,1.3);em.position.y=2.5;const l=lab(o.name);l.position.y=3.3;g.add(b,hd,em,l);o.em=em}
+    else{const pd=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.1,.5,16),M(dark,ac)),bm=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,9,6),new THREE.MeshBasicMaterial({color:ac,transparent:true,opacity:.35}));
+      bm.position.y=4.5;const em=spr(o.e,3.2);em.position.y=2.6;const l=lab(o.name);l.position.y=4.6;g.add(pd,bm,em,l);o.em=em}
+    G.add(g);return Object.assign(o,{g,x,z,y,hx:x,hz:z,ph:rnd()*6})});
+  /* weather */
+  ptype=w.particles||'none';if(pts)pts.geometry.dispose();
+  const pa2=[];for(let i=0;i<900;i++)pa2.push((rnd()-.5)*60,rnd()*28-8,(rnd()-.5)*60);
+  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pa2,3));
+  const ps={rain:[0xaaccff,.14],snow:[0xffffff,.28],embers:[0xff8a3c,.22],dust:[0xffffff,.14],fireflies:[ac,.34],glitch:[ac,.4],stars:[0xffffff,.16]}[ptype]||[0,0];
+  pts=new THREE.Points(pg,new THREE.PointsMaterial({color:ps[0],size:ps[1],transparent:true,opacity:.8,depthWrite:false}));pts.visible=ptype!=='none';pts.frustumCulled=false;G.add(pts);
+  /* UI */
+  hud();sug(w.ask);sound(ptype);
+  const mt=$('#meters');mt.replaceChildren();(w.meters||[]).slice(0,4).forEach(x=>{const r=document.createElement('div');r.className='m';const nm=document.createElement('span');nm.textContent=x.name;const b=document.createElement('b'),i=document.createElement('i');i.style.width='0%';b.append(i);r.append(nm,b);mt.append(r);requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.width=Math.max(0,Math.min(100,x.value))+'%'))});
+  const f=$('#futures');f.replaceChildren();(w.scenarios||[]).forEach(s=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=s.label;d.append(b,document.createTextNode(s.text));f.append(d)});
+}
+function sug(l){const g=$('#sug');g.replaceChildren();(l||[]).slice(0,3).forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{$('#fq').value=t;follow_()};g.append(b)})}
+function say(e,t,ms=6500){if(!e)return;if(e.sb){e.g.remove(e.sb);e.sb.material.map.dispose();e.sb.material.dispose();clearTimeout(e.sbT)}
+  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');x.font='600 25px sans-serif';const L=[];let l='';
+  for(const w of String(t).split(' ')){if(x.measureText(l+w).width>450){L.push(l);l=''}l+=w+' '}L.push(l);const ls=L.slice(0,5),h=ls.length*33+26;
+  x.fillStyle='rgba(8,9,20,.85)';x.fillRect(20,246-h,472,h);x.strokeStyle='rgba(255,255,255,.4)';x.strokeRect(20,246-h,472,h);x.fillStyle='#fff';x.textAlign='center';ls.forEach((a,i)=>x.fillText(a.trim(),256,246-h+40+i*33));
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));m.scale.set(6,3,1);m.position.y=5.5;e.g.add(m);e.sb=m;e.greeted=true;
+  e.sbT=setTimeout(()=>{if(e.sb===m){e.g.remove(m);e.sb=null}},ms)}
+function react(w){const ns=ents.filter(x=>x.k==='npc');(w.reactions||[]).forEach((r,i)=>setTimeout(()=>{const e=ns.find(x=>x.name.toLowerCase()===String(r.name).toLowerCase())||ns[i%ns.length];if(!e||!r.line)return;say(e,r.line);log(e.name+': '+r.line)},1400+i*2600))}
+function hud(){const wt=$('#wt');wt.textContent=(W.title||'Untitled world');const s=document.createElement('small');s.textContent=`${found.size}/${ents.length} found · WASD move · click to interact`;wt.append(s)}
+function log(text,cls=''){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;$('#log').append(d);while($('#log').children.length>3)$('#log').firstChild.remove();setTimeout(()=>{d.style.transition='opacity 1.5s';d.style.opacity=0;setTimeout(()=>d.remove(),1600)},16000);return d}
+function showCard(e){const cd=$('#card');cd.replaceChildren();if(!e||e.k==='npc'){cd.classList.add('hidden');return}
+  const b=document.createElement('b');b.textContent=`${e.e||''} ${e.name}`;const p=document.createElement('p');p.textContent=(talking===e&&e.said)?e.said:e.text;
+  const btn=document.createElement('button');btn.textContent=e.k==='npc'?`Talk to ${e.name}`:'Ask about this';btn.onclick=()=>act(e);cd.append(b,p,btn);cd.classList.remove('hidden')}
+function act(e){if(e.k==='npc'){talking=e;e.said=e.text;$('#endtalk').classList.remove('hidden');sug(['What changed for you?','Who benefits most?','What do you fear?']);$('#sug').classList.remove('hidden');$('#fq').placeholder='Say something to '+e.name+'…';log('You are talking to '+e.name+'. Walk away to stop.','sys');log(e.name+': '+e.text);showCard(e);document.exitPointerLock?.();$('#fq').focus()}
+  else{$('#fq').value='Tell me more about: '+e.name;follow_()}}
+function endTalk(){talking=null;$('#endtalk').classList.add('hidden');sug(W&&W.ask);$('#sug').classList.toggle('hidden',!ideas);$('#fq').placeholder='Ask something inside this world…';near=null}
+
+[['⏩ 10 years later','Ten years pass. Show how this world has changed.'],['⚡ A crisis hits','A sudden crisis hits this world. Show what breaks and how people react.'],['🔄 Reverse it','What if this had never happened here? Show the world as it slowly returns.'],['🌍 Spread worldwide','Show how the rest of the world reacts to this place.']].forEach(([l,t])=>{const b=document.createElement('button');b.className='chip';b.textContent=l;b.onclick=()=>{endTalk();$('#fq').value=t;follow_()};$('#acts').append(b)});
+/* ---------- ambient sound ---------- */
+let AC=null,snd=null,muted=false;
+function sound(t){try{if(snd){snd.stop();snd=null}if(muted||!W)return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();
+ const n=AC.sampleRate*2,bf=AC.createBuffer(1,n,AC.sampleRate),d=bf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+ const c={rain:['highpass',1200,.12],snow:['lowpass',300,.08],dust:['bandpass',500,.1],embers:['lowpass',500,.1],glitch:['bandpass',2500,.05]}[t]||['lowpass',200,.05];
+ const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=bf;s.loop=true;f.type=c[0];f.frequency.value=c[1];g.gain.value=c[2];s.connect(f);f.connect(g);g.connect(AC.destination);s.start();snd=s}catch(e){}}
+/* ---------- input ---------- */
+const K={},hold={f:0,b:0};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;const k=e.key.toLowerCase();
+  if(k==='e'&&near)act(near);else if(k==='enter'){document.exitPointerLock?.();$('#fq').focus();e.preventDefault()}else if(k==='escape')endTalk();K[k]=1;if(k.startsWith('arrow'))e.preventDefault()});
+addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0});
+function pick(ev){const lk=document.pointerLockElement===cv,nx=lk?0:ev.clientX/innerWidth*2-1,ny=lk?0:-(ev.clientY/innerHeight*2-1);cam.updateMatrixWorld();const f=new THREE.Vector3(nx,ny,.5).unproject(cam).sub(cam.position).normalize();let best=null,ba=.14;
+  for(const e of ents){const v=new THREE.Vector3(e.x-cam.position.x,e.g.position.y+2-cam.position.y,e.z-cam.position.z);if(v.length()>30)continue;const a=v.normalize().angleTo(f);if(a<ba){ba=a;best=e}}return best}
+cv.addEventListener('click',ev=>{document.activeElement&&document.activeElement.blur();const e=pick(ev);if(e){near=e;act(e);return}if(matchMedia('(pointer:coarse)').matches)return;try{cv.requestPointerLock?.()}catch(x){}});
+addEventListener('mousemove',e=>{if(document.pointerLockElement!==cv)return;P.yaw-=e.movementX*.0022;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-e.movementY*.0022))});
+let drag=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')drag=[e.clientX,e.clientY]});
+cv.addEventListener('pointermove',e=>{if(!drag)return;P.yaw-=(e.clientX-drag[0])*.005;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY]});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>drag=null));
+[['#F','f'],['#B','b']].forEach(([s,k])=>{const b=$(s);b.onpointerdown=e=>{e.preventDefault();hold[k]=1};['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>hold[k]=0))});
+
+/* ---------- loop ---------- */
+let last=0,T=0;
+function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-last)/1000||.016);last=ms;if(!W)return;T+=dt;
+  let v=(K.w||K.arrowup||hold.f?1:0)-(K.s||K.arrowdown||hold.b?1:0),sd=(K.d?1:0)-(K.a?1:0);
+  if(K.arrowleft)P.yaw+=1.8*dt;if(K.arrowright)P.yaw-=1.8*dt;
+  const sp=(K.shift?11:6)*dt,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);P.x+=(-sy*v+cy*sd)*sp;P.z+=(-cy*v-sy*sd)*sp;
+  const rr=Math.hypot(P.x,P.z);if(rr>170){P.x*=170/rr;P.z*=170/rr}
+  const mv=v||sd;cam.position.set(P.x,Math.max(H(P.x,P.z),W.setting==='ocean'?0:-9)+1.7+(mv?Math.sin(T*11)*.07:Math.sin(T*1.5)*.02),P.z);cam.rotation.set(P.pitch,P.yaw,0);
+  follow.forEach(o=>o.position.copy(cam.position));
+  let nd=11,nn=null;
+  for(const e of ents){if(e.k==='npc'){const dp=Math.hypot(P.x-e.x,P.z-e.z);if(dp<22&&dp>3.5){const k=2.4*dt/dp;e.hx+=(P.x-e.x)*k;e.hz+=(P.z-e.z)*k}
+      e.amp=(e.amp??2.2)+((dp<22?.4:2.2)-(e.amp??2.2))*dt*2;e.x=e.hx+Math.sin(T*.35+e.ph)*e.amp;e.z=e.hz+Math.cos(T*.3+e.ph)*e.amp;
+      if(dp<6&&!e.greeted){e.greeted=true;say(e,e.text);log(e.name+': '+e.text);if(!found.has(e.name)){found.add(e.name);hud()}}e.g.position.set(e.x,H(e.x,e.z),e.z);e.g.rotation.y=Math.atan2(P.x-e.x,P.z-e.z)}else e.em.position.y=2.6+Math.sin(T*1.6+e.ph)*.35;
+    const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<nd){nd=d;nn=e}}
+  if(nn!==near){near=nn;if(near&&!found.has(near.name)){found.add(near.name);hud();log('Discovered: '+near.name,'sys')}if(!talking)showCard(near)}
+  if(talking&&Math.hypot(talking.x-P.x,talking.z-P.z)>12){endTalk();showCard(near)}
+  if(pts&&pts.visible){pts.position.set(P.x,cam.position.y,P.z);const a=pts.geometry.attributes.position,A=a.array;
+    for(let i=0;i<A.length;i+=3){const s=i*.37;
+      if(ptype==='rain'){A[i+1]-=26*dt;A[i]-=2*dt}else if(ptype==='snow'){A[i+1]-=2*dt;A[i]+=Math.sin(T+s)*.6*dt}else if(ptype==='embers'){A[i+1]+=2.5*dt;A[i]+=Math.sin(T*2+s)*.8*dt}
+      else if(ptype==='dust'){A[i]+=1.5*dt;A[i+1]+=Math.sin(T+s)*.2*dt}else{A[i]+=Math.sin(T*.7+s)*.9*dt;A[i+1]+=Math.cos(T*.5+s)*.6*dt;A[i+2]+=Math.sin(T*.4+s)*.5*dt}
+      if(A[i+1]<-8)A[i+1]=20;if(A[i+1]>20)A[i+1]=-8;if(A[i]>30)A[i]=-30;if(A[i]<-30)A[i]=30}
+    a.needsUpdate=true}
+  R.render(sc,cam)}
+requestAnimationFrame(frame);
+
+/* ---------- flow ---------- */
+let busy=false;
+async function enter(){
+  const q=$('#q').value.trim();if(!q||busy)return;busy=true;$('#enter').disabled=true;$('#enter').textContent='Building…';
+  try{let w,note='';try{w=await ai(q,true)}catch(err){console.error(err);offline.base=null;w=offline(q,true);note='AI unavailable ('+err.message+'). Showing the offline demo world.'}
+    $('#home').classList.add('leaving');
+    setTimeout(()=>{$('#home').classList.add('hidden');$('#world').classList.remove('hidden');rs();P.x=0;P.z=0;P.yaw=0;P.pitch=0;found=new Set();endTalk();setWorld(w);
+      $('#log').replaceChildren();log(q,'me');log(w.narration||'');if(note)log(note,'sys');react(w);$('#flash').classList.add('on')},700);
+  }finally{busy=false;$('#enter').disabled=false;$('#enter').textContent='Enter world'}
+}
+async function follow_(){
+  const q=$('#fq').value.trim();if(!q||busy)return;busy=true;$('#fq').value='';log(q,'me');if(!talking)$('#fq').blur();
+  if(talking){const n=talking,t=log(n.name+' is thinking…','sys');
+    try{let r;if(!live())r=['Honestly? '+n.text,'Ask me again once you have seen more of this place.','I would say more, but the demo has no AI key. Add one in Settings.'][Math.random()*3|0];
+      else{n.h=(n.h||[]).slice(-8);r=await call(`You are ${n.name} ${n.e}, a person living in the alternate world "${W.title}". ${W.narration} You first said: "${n.text}". Things around you: ${ents.filter(x=>x.k==='prop').map(x=>x.name).join(', ')}. State of the world: ${(W.meters||[]).map(m=>m.name+' '+m.value).join(', ')}. You have a distinct personality, strong opinions and one private worry. Stay in character, first person, 1-3 short vivid sentences with concrete details of this world, sometimes ask the visitor a question back, never mention being an AI, no markdown.`,n.h.concat({role:'user',content:q}),300);n.h.push({role:'user',content:q},{role:'assistant',content:r})}
+      t.remove();log(n.name+': '+r);n.said=r;say(n,r);showCard(n)}catch(err){t.textContent='Could not reach the AI: '+err.message}finally{busy=false}return}
+  const w8=log('The world is reshaping…','sys');
+  try{let w;try{w=await ai(q,false)}catch(err){console.error(err);w=offline(q,false);log('AI unavailable ('+err.message+'). Using offline mode.','sys')}
+    w8.remove();near=null;setWorld(w);log(w.narration||'');react(w);const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
+  finally{busy=false}
+}
+function leave(){if(snd){snd.stop();snd=null}endTalk();document.exitPointerLock?.();W=null;$('#world').classList.add('hidden');$('#home').classList.remove('hidden','leaving');hist=[];offline.base=null;$('#card').classList.add('hidden');$('#futures').classList.add('hidden')}
+$('#enter').onclick=enter;$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();enter()}};
+$('#send').onclick=follow_;$('#fq').onkeydown=e=>{if(e.key==='Enter')follow_();else if(e.key==='Escape'){$('#fq').blur();endTalk();showCard(near)}};
+$('#exit').onclick=leave;$('#ibtn').onclick=()=>{ideas=!ideas;$('#sug').classList.toggle('hidden',!ideas);$('#acts').classList.toggle('hidden',!ideas)};$('#mbtn').onclick=()=>$('#meters').classList.toggle('hidden');$('#snd').onclick=()=>{muted=!muted;$('#snd').textContent=muted?'🔇':'🔊';sound(ptype)};$('#endtalk').onclick=()=>{endTalk();showCard(near)};$('#fbtn').onclick=()=>$('#futures').classList.toggle('hidden');
+const mode=()=>{$('#mode').textContent=live()?'Live AI is on.':'Offline demo mode: no AI key set.'};
+$('#cfg').onclick=()=>{$('#k').value=store.get('wi_key');$('#m').value=store.get('wi_model');$('#e').value=store.get('wi_ep');$('#dlg').showModal()};
+$('#cx').onclick=()=>$('#dlg').close();
+$('#sv').onclick=()=>{store.set('wi_key',$('#k').value.trim());store.set('wi_model',$('#m').value.trim());store.set('wi_ep',$('#e').value.trim());$('#dlg').close();mode()};
+mode();
+</script>
 </body>
 </html>
