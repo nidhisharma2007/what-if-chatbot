@@ -31,7 +31,7 @@ h1{font-size:clamp(3rem,12vw,8rem);font-weight:700;letter-spacing:-.05em;margin:
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9;pointer-events:none}
 #card{position:fixed;left:50%;top:92px;transform:translateX(-50%);width:min(430px,calc(100% - 28px));background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:14px 16px;backdrop-filter:blur(12px)}
 #card p{margin:6px 0 10px;line-height:1.45}#card button{background:none;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:.85rem}
-#ins{position:fixed;left:14px;top:74px;width:min(360px,calc(100% - 28px));max-height:calc(100vh - 190px);overflow:auto;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:14px;backdrop-filter:blur(12px);font-size:.85rem}#ins b{display:block;margin:12px 0 6px}#ins b:first-child{margin-top:0}#ins ul{margin:0;padding-left:18px;line-height:1.45}#ins .lg{display:flex;flex-wrap:wrap;gap:10px;font-size:.75rem;margin-top:4px}#ins .lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}#ins small{color:var(--mut)}
+#ins{position:fixed;left:14px;top:74px;width:min(360px,calc(100% - 28px));max-height:calc(100vh - 190px);overflow:auto;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:14px;backdrop-filter:blur(12px);font-size:.85rem}#ins b{display:block;margin:12px 0 6px}#ins b:first-child{margin-top:0}#ins ul{margin:0;padding-left:18px;line-height:1.45}#ins .lg{display:flex;flex-wrap:wrap;gap:10px;font-size:.75rem;margin-top:4px}#ins .lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}#ins small{color:var(--mut)}#ins{scrollbar-width:thin;scrollbar-color:#fff4 transparent;width:min(390px,calc(100% - 28px))}.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;background:none;border:1px solid var(--line);border-radius:9px;padding:6px;font-size:.8rem;color:var(--mut)}.tabs button.on{background:var(--ac);color:#04121a;border-color:transparent;font-weight:700}.hl{font-size:1rem;font-weight:700;line-height:1.35;margin:0 0 8px}.cd{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;cursor:pointer}.cd:hover{border-color:var(--ac)}.cd h5{margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;font-size:.9rem}.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.8rem;line-height:1.35;margin-bottom:5px}.cmp div{background:#ffffff12;border-radius:8px;padding:7px}.cmp small{display:block;margin-bottom:2px}.ef{font-size:.72rem;border-radius:99px;padding:2px 9px;font-weight:700}.ef.up{background:#1f6b45;color:#c9ffe0}.ef.dn{background:#7a2a2a;color:#ffd0d0}.ef.mx{background:#5b5b2a;color:#fff6c0}.tl{display:grid;grid-template-columns:82px 1fr;gap:6px 10px;font-size:.82rem;line-height:1.4}.tl span{color:var(--ac);font-weight:700}.dis{font-size:.72rem;color:var(--mut);margin:12px 0 0;line-height:1.4}
 #futures{position:fixed;right:14px;top:74px;width:min(320px,calc(100% - 28px));max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
 #futures div{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:.9rem;line-height:1.4;backdrop-filter:blur(10px)}#futures b{display:block;margin-bottom:3px}
 .dock{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(780px,calc(100% - 20px));display:flex;flex-direction:column;gap:8px}
@@ -81,13 +81,16 @@ EX.forEach(t=>{const b=document.createElement('button');b.className='chip';b.tex
 /* ---------- AI ---------- */
 const SYS=`You are the engine of "What If?", an alternate-reality simulator. The visitor poses a what-if and then WALKS INSIDE the resulting 3D world in first person. Reply with ONLY one JSON object, no markdown:
 {"title":"short world name","narration":"2-4 vivid second-person present-tense sentences","sky":["#top","#horizon"],"ground":"#hex","accent":"#hex","particles":"none|rain|snow|embers|stars|dust|glitch|fireflies","darkness":0-1,
-"facts":["3-4 concrete key facts or estimated statistics about this scenario, each under 110 chars"],
+"headline":"one factual sentence: the bottom-line effect on everyday life",
+"impacts":[{"area":"Work","icon":"emoji","today":"how this works in real life today, specific, max 90 chars","change":"what changes in this scenario, max 110 chars","effect":"-2 to 2 (negative = worse for most people, positive = better, 0 = mixed)","confidence":"high|medium|low"}] (5 areas chosen from Work, Health, Money, Family, Education, Transport, Technology, Environment, Safety, Culture),
+"timeline":[{"when":"First week","text":"max 110 chars"},{"when":"First year","text":"..."},{"when":"After 10 years","text":"..."}],
+"facts":["3-4 key facts a well-informed person would want to know about this scenario, each under 110 chars"],
 "scenarios":[{"label":"Best case","text":"..."},{"label":"Most likely","text":"..."},{"label":"Worst case","text":"..."}],
 "props":[{"emoji":"🛏️","label":"short","note":"1-2 sentences on a concrete consequence"}] (4-6),
 "npcs":[{"emoji":"🧑‍🔬","name":"first name","line":"1-2 sentences, first person, in character","situation":"their thought cloud: the specific problem they face right now, max 70 chars"}] (2-3),
 "meters":[{"name":"Economy","value":0-100}] (3-4),
-"setting":"city|forest|desert|ocean|snow|space|ruins|farm|hills","sun":"one emoji in the sky e.g. ☀️🌙🪐🌑 or none","decor":["4-6 scenery emoji that make the place recognisable"],"reactions":[{"name":"exact npc name","line":"that person's own spoken reaction to the visitor's latest message, first person, 1-2 sentences"}] (1-3, different npcs, each with their own opinion),"ask":["3 short, intriguing follow-up questions"]}
-The world must LOOK like the situation (a flood becomes ocean, endless heat becomes desert): choose setting, sun, decor, colors and particles to match. Be concrete, plausible and surprising: second-order effects, winners and losers. For follow-ups the visitor stands inside the same world: answer in the narration, then evolve the world (props, npcs, meters, mood) to reflect what changed. Stay consistent: keep the title, recurring npcs and props unless the answer changes them, and move meters by realistic amounts from their previous values. For time jumps show the changed society (new props, older npcs, different sky). For crises show real damage and how people cope. Keep every string under 200 characters so the JSON is never truncated. Always answer the visitor's question directly and concretely in the narration, and never tell them to go somewhere or visit something: the people react to them where they stand. Never break character and never output anything except the JSON object.`;
+"setting":"city|forest|desert|ocean|snow|space|ruins|farm|hills","sun":"one emoji in the sky e.g. ☀️🌙🪐🌑 or none","traffic":["3-4 emoji of things that move around here (people, vehicles, animals, birds, boats)"],"decor":["4-6 scenery emoji that make the place recognisable"],"reactions":[{"name":"exact npc name","line":"that person's own spoken reaction to the visitor's latest message, first person, 1-2 sentences"}] (1-3, different npcs, each with their own opinion),"ask":["3 short, intriguing follow-up questions"]}
+The world must LOOK like the situation (a flood becomes ocean, endless heat becomes desert): choose setting, sun, decor, colors and particles to match. Be concrete, plausible and surprising: second-order effects, winners and losers. For follow-ups the visitor stands inside the same world: answer in the narration, then evolve the world (props, npcs, meters, mood) to reflect what changed. Stay consistent: keep the title, recurring npcs and props unless the answer changes them, and move meters by realistic amounts from their previous values. For time jumps show the changed society (new props, older npcs, different sky). For crises show real damage and how people cope. Keep every string under 200 characters so the JSON is never truncated. Ground the impacts in real-world knowledge: start from true baselines (for example how many hours people really sleep or work), use well-established research, say 'roughly' or 'about' instead of inventing precise statistics, mark uncertainty with confidence, and include both winners and losers. Always answer the visitor's question directly and concretely in the narration, and never tell them to go somewhere or visit something: the people react to them where they stand. Never break character and never output anything except the JSON object.`;
 let hist=[],ideas=false;
 const live=()=>store.get('wi_key')||store.get('wi_ep');
 async function call(system,messages,max){
@@ -100,7 +103,7 @@ function pj(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<0)throw new
 async function ai(text,first){
   if(!live())return offline(text,first);
   const content=first?`What if: ${text}`:`The visitor, standing inside this world, says: ${text}`;
-  let txt,w;for(let t=0;t<2;t++){txt=await call(SYS,hist.slice(-6).concat({role:'user',content}),1800);try{w=pj(txt);break}catch(e){if(t)throw e}}
+  let txt,w;for(let t=0;t<2;t++){txt=await call(SYS,hist.slice(-6).concat({role:'user',content}),2800);try{w=pj(txt);break}catch(e){if(t)throw e}}
   hist.push({role:'user',content},{role:'assistant',content:txt});return w;
 }
 const TH=[
@@ -121,7 +124,7 @@ function offline(q,first){
   const t=TH.find(x=>x[0].test(q))[1];
   const w={title:t[0],narration:`You step out into a world where it really happened: "${q}". Look around, walk, and talk to the people who live here.`,sky:t[1],ground:t[2],accent:t[3],particles:t[4],darkness:t[5],setting:t[6],sun:t[7],decor:t[8],ask:t[9],
    scenarios:[{label:'Best case',text:'Society adapts fast and the benefits outweigh the disruption.'},{label:'Most likely',text:'A messy decade of adjustment: clear winners, clear losers, new habits that stick.'},{label:'Worst case',text:'Change outpaces institutions. Inequality and instability grow before anyone can respond.'}],
-   facts:t[10].slice(0,4).map(a=>a[1]+': '+a[2]),props:t[10].map(a=>({emoji:a[0],label:a[1],note:a[2]})),npcs:t[11].map(a=>({emoji:a[0],name:a[1],line:a[2]})),meters:t[12].map(a=>({name:a[0],value:a[1]}))};
+   headline:'Offline demo: sample consequences only. Add an API key in Settings for a full, researched impact briefing.',impacts:t[10].slice(0,5).map(a=>({area:a[1],icon:a[0],today:'Normal everyday life',change:a[2],effect:0,confidence:'low'})),facts:t[10].slice(0,4).map(a=>a[1]+': '+a[2]),props:t[10].map(a=>({emoji:a[0],label:a[1],note:a[2]})),npcs:t[11].map(a=>({emoji:a[0],name:a[1],line:a[2]})),meters:t[12].map(a=>({name:a[0],value:a[1]}))};
   offline.base=w;return w;
 }
 
@@ -141,7 +144,7 @@ function spr(t,s,fog=true){let tx=tc[t];if(!tx){const c=document.createElement('
   const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,fog}));m.scale.set(s,s,1);return m}
 function lab(t){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='600 30px sans-serif';x.textAlign='center';x.fillStyle='#fff';x.shadowColor='#000';x.shadowBlur=6;x.fillText(t,128,42);
   const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));m.scale.set(4,1,1);return m}
-let W=null,ents=[],follow=[],pts=null,ptype='none',found=new Set(),talking=null,near=null;
+let W=null,mov=[],ents=[],follow=[],pts=null,ptype='none',found=new Set(),talking=null,near=null;
 const P={x:0,z:0,yaw:0,pitch:0};
 
 function setWorld(w){
@@ -191,6 +194,8 @@ function setWorld(w){
       bm.position.y=4.5;const em=spr(o.e,3.2);em.position.y=2.6;const l=lab(o.name);l.position.y=4.6;g.add(pd,bm,em,l);o.em=em}
     G.add(g);return Object.assign(o,{g,x,z,y,hx:x,hz:z,ph:rnd()*6})});
   ents.forEach(e=>{if(e.k==='npc')setCloud(e,e.sit,false)});
+  const tf=(Array.isArray(w.traffic)&&w.traffic.length?w.traffic:({city:['🚶','🚗','🚲','🚌'],forest:['🦌','🐦','🦊'],ocean:['🐟','🛶','🐬'],desert:['🐫','🦎'],snow:['🐧','🦌'],space:['🛸','☄️'],farm:['🐄','🚜','🐓'],ruins:['🦅','🐀'],hills:['🐑','🦅']}[st]||['🐦'])).slice(0,5);
+  mov=[];for(let i=0;i<16;i++){const ch=String(tf[i%tf.length]),m=spr(ch,1.6+rnd()*1.2),a=rnd()*6.283,r=12+rnd()*55;m.position.set(Math.cos(a)*r,0,Math.sin(a)*r);m.userData={vx:(rnd()-.5)*4,vz:(rnd()-.5)*4,fly:/🐦|🦅|🛸|☄️|🦋/.test(ch),ph:rnd()*6};G.add(m);mov.push(m)}
   /* weather */
   ptype=w.particles||'none';if(pts)pts.geometry.dispose();
   const pa2=[];for(let i=0;i<900;i++)pa2.push((rnd()-.5)*60,rnd()*28-8,(rnd()-.5)*60);
@@ -208,14 +213,25 @@ function pulse(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth
 function delta(j,n){if(j.situation)n.sit=String(j.situation).slice(0,80);
   if(Array.isArray(j.meters))j.meters.forEach(m=>{const x=(W.meters||[]).find(a=>String(a.name).toLowerCase()===String(m.name).toLowerCase());if(x&&isFinite(+m.value))x.value=Math.max(0,Math.min(100,Math.round(+m.value)))});
   if(j.fact)(W.facts=W.facts||[]).push(String(j.fact).slice(0,120));snap();drawIns();pulse()}
-function drawIns(){const ms=(W.meters||[]).slice(0,4),cur=HIST[HIST.length-1]||{v:{}},val=(h,n)=>h.v[n]??50;
-  let h='<b>Key facts</b><ul>'+(W.facts||[]).slice(-6).map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul><b>This world vs a normal one</b><svg viewBox="0 0 340 '+ms.length*40+'" width="100%">';
+let insTab='o';
+function chartsHTML(ms,cur,val){let h='<b>This world vs a normal one</b><svg viewBox="0 0 340 '+ms.length*40+'" width="100%">';
   ms.forEach((m,i)=>{const y=i*40,v=val(cur,m.name);h+=`<text x="0" y="${y+11}" fill="#cfd6ff" font-size="12">${esc(m.name)}</text><rect x="0" y="${y+16}" width="155" height="7" rx="3" fill="#ffffff30"/><rect x="0" y="${y+26}" width="${v*3.1}" height="9" rx="4" fill="${PAL[i]}"/><text x="${v*3.1+6}" y="${y+34}" fill="#fff" font-size="12">${v}</text>`});
   const n=HIST.length,X=i=>30+i*300/Math.max(1,n-1),Y=v=>120-v*1.1;
   h+='</svg><small>grey bar = normal world (50)</small><b>Change over time (each question)</b><svg viewBox="0 0 340 140" width="100%">';
   [0,50,100].forEach(g=>h+=`<line x1="30" x2="330" y1="${Y(g)}" y2="${Y(g)}" stroke="#ffffff25"/><text x="0" y="${Y(g)+4}" fill="#9aa3d0" font-size="10">${g}</text>`);
   ms.forEach((m,i)=>{h+=`<polyline points="${HIST.map((s,k)=>X(k)+','+Y(val(s,m.name))).join(' ')}" fill="none" stroke="${PAL[i]}" stroke-width="2.5"/>`;HIST.forEach((s,k)=>h+=`<circle cx="${X(k)}" cy="${Y(val(s,m.name))}" r="3.5" fill="${PAL[i]}"/>`)});
-  $('#ins').innerHTML=h+'</svg><div class="lg">'+ms.map((m,i)=>`<span><i style="background:${PAL[i]}"></i>${esc(m.name)}</span>`).join('')+'</div>'}
+  return h+'</svg><div class="lg">'+ms.map((m,i)=>`<span><i style="background:${PAL[i]}"></i>${esc(m.name)}</span>`).join('')+'</div>'}
+function drawIns(){const ms=(W.meters||[]).slice(0,4),cur=HIST[HIST.length-1]||{v:{}},val=(h,n)=>h.v[n]??50,
+  imp=(W.impacts||[]).slice(0,6).map(x=>({...x,ef:Math.max(-2,Math.min(2,+x.effect||0))})),tb=(k,l)=>`<button data-t="${k}" class="${insTab===k?'on':''}">${l}</button>`;
+  let h=`<div class="tabs">${tb('o','Overview')}${tb('e','Everyday life')}${tb('c','Charts')}</div>`;
+  if(insTab==='o'){const tl=(W.timeline&&W.timeline.length?W.timeline:(W.scenarios||[]).map(s=>({when:s.label,text:s.text}))).slice(0,4);
+    h+=`<p class="hl">${esc(W.headline||W.title||'')}</p><b>Key facts</b><ul>${(W.facts||[]).slice(-6).map(f=>`<li>${esc(f)}</li>`).join('')}</ul><b>What happens over time</b><div class="tl">${tl.map(t=>`<span>${esc(t.when)}</span><div>${esc(t.text)}</div>`).join('')}</div>`}
+  else if(insTab==='e'){
+    if(imp.length)h+=`<b>Impact on everyday life</b><svg viewBox="0 0 340 ${imp.length*28}" width="100%">`+imp.map((x,i)=>{const y=i*28,w=Math.abs(x.ef)*52,c=x.ef<0?'#ff7a7a':x.ef>0?'#7dffb0':'#8890b8';return `<text x="0" y="${y+16}" fill="#cfd6ff" font-size="12">${esc(x.icon||'')} ${esc(String(x.area).slice(0,12))}</text><line x1="222" x2="222" y1="${y}" y2="${y+24}" stroke="#ffffff40"/><rect x="${x.ef<0?222-w:222}" y="${y+6}" width="${Math.max(w,3)}" height="12" rx="3" fill="${c}"/>`}).join('')+'</svg><small>◀ worse for most people · better for most people ▶</small>'+
+      imp.map(x=>`<div class="cd" data-area="${esc(x.area)}" tabindex="0" role="button"><h5><span>${esc(x.icon||'')} ${esc(x.area)}</span><span class="ef ${x.ef>0?'up':x.ef<0?'dn':'mx'}">${x.ef>0?'▲ Better':x.ef<0?'▼ Worse':'≈ Mixed'}</span></h5><div class="cmp"><div><small>Today</small>${esc(x.today||'')}</div><div><small>In this world</small>${esc(x.change||'')}</div></div><small>Confidence: ${esc(x.confidence||'n/a')} · tap to dig deeper</small></div>`).join('');
+    else h+='<p>No breakdown yet. Ask a question to generate one.</p>'}
+  else h+=chartsHTML(ms,cur,val);
+  $('#ins').innerHTML=h+'<p class="dis">AI-generated estimates from general knowledge, not live data. Treat figures as approximate and verify anything important.</p>'}
 function sug(l){const g=$('#sug');g.replaceChildren();(l||[]).slice(0,3).forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{$('#fq').value=t;follow_()};g.append(b)})}
 function drawCloud(t,sp){const c=document.createElement('canvas');c.width=512;c.height=340;const x=c.getContext('2d');x.font='600 27px sans-serif';const L=[];let l='';
   for(const w of String(t).split(' ')){if(x.measureText(l+w).width>330){L.push(l);l=''}l+=w+' '}L.push(l);const ls=L.slice(0,5),h=ls.length*34,cy=140,rx=215,ry=Math.min(118,Math.max(70,h/2+34)),pt=[];
@@ -267,10 +283,14 @@ function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-last)/
   const mv=v||sd;cam.position.set(P.x,Math.max(H(P.x,P.z),W.setting==='ocean'?0:-9)+1.7+(mv?Math.sin(T*11)*.07:Math.sin(T*1.5)*.02),P.z);cam.rotation.set(P.pitch,P.yaw,0);
   follow.forEach(o=>o.position.copy(cam.position));
   let nd=11,nn=null;
-  for(const e of ents){if(e.k==='npc'){const dp=Math.hypot(P.x-e.x,P.z-e.z);if(dp<24&&dp>7.5){const k=2.4*dt/dp;e.hx+=(P.x-e.x)*k;e.hz+=(P.z-e.z)*k}
-      e.amp=(e.amp??2.2)+((dp<22?.4:2.2)-(e.amp??2.2))*dt*2;e.x=e.hx+Math.sin(T*.35+e.ph)*e.amp;e.z=e.hz+Math.cos(T*.3+e.ph)*e.amp;
-      if(dp<10&&!e.greeted){e.greeted=true;say(e,e.text);log(e.name+': '+e.text);if(!found.has(e.name)){found.add(e.name);hud()}}if(e.cl)e.cl.position.y=5.3+Math.sin(T*1.2+e.ph)*.15;e.g.position.set(e.x,H(e.x,e.z),e.z);e.g.rotation.y=Math.atan2(P.x-e.x,P.z-e.z)}else e.em.position.y=2.6+Math.sin(T*1.6+e.ph)*.35;
+  for(const e of ents){if(e.k==='npc'){const dp=Math.hypot(P.x-e.x,P.z-e.z);e.mv=false;
+      if(talking!==e&&dp>6){if(e.wait>0)e.wait-=dt;else{
+        if(e.tx==null){const c=Math.random()<.4?{x:P.x,z:P.z,r:8+Math.random()*5}:{x:e.x,z:e.z,r:10+Math.random()*25},a=Math.random()*6.283;e.tx=c.x+Math.cos(a)*c.r;e.tz=c.z+Math.sin(a)*c.r;const rr=Math.hypot(e.tx,e.tz);if(rr>70){e.tx*=70/rr;e.tz*=70/rr}}
+        const dx=e.tx-e.x,dz=e.tz-e.z,d=Math.hypot(dx,dz);
+        if(d<.8){e.tx=null;e.wait=2+Math.random()*5}else{const sp=(1.5+(e.ph%1))*dt;e.x+=dx/d*sp;e.z+=dz/d*sp;e.ry=Math.atan2(dx,dz);e.mv=true}}}
+      if(dp<14&&!e.greeted){e.greeted=true;say(e,e.text);log(e.name+': '+e.text);if(!found.has(e.name)){found.add(e.name);hud()}}if(e.cl)e.cl.position.y=5.3+Math.sin(T*1.2+e.ph)*.15;e.g.position.set(e.x,H(e.x,e.z)+(e.mv?Math.abs(Math.sin(T*8+e.ph))*.14:0),e.z);e.g.rotation.y=e.mv?e.ry:Math.atan2(P.x-e.x,P.z-e.z);e.g.rotation.z=e.mv?Math.sin(T*8+e.ph)*.05:0}else e.em.position.y=2.6+Math.sin(T*1.6+e.ph)*.35;
     const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<nd){nd=d;nn=e}}
+  mov.forEach(m=>{const u=m.userData;m.position.x+=u.vx*dt;m.position.z+=u.vz*dt;if(Math.hypot(m.position.x,m.position.z)>75){u.vx*=-1;u.vz*=-1}m.position.y=u.fly?8+Math.sin(T*.8+u.ph)*1.5:H(m.position.x,m.position.z)+.9+Math.abs(Math.sin(T*6+u.ph))*.12});
   if(nn!==near){near=nn;if(near&&!found.has(near.name)){found.add(near.name);hud();log('Discovered: '+near.name,'sys')}if(!talking)showCard(near)}
   if(talking&&Math.hypot(talking.x-P.x,talking.z-P.z)>12){endTalk();showCard(near)}
   if(pts&&pts.visible){pts.position.set(P.x,cam.position.y,P.z);const a=pts.geometry.attributes.position,A=a.array;
@@ -284,7 +304,7 @@ requestAnimationFrame(frame);
 
 /* ---------- flow ---------- */
 let busy=false;
-async function enter(){HIST=[];
+async function enter(){HIST=[];insTab='o';
   const q=$('#q').value.trim();if(!q||busy)return;busy=true;$('#enter').disabled=true;$('#enter').textContent='Building…';
   try{let w,note='';try{w=await ai(q,true)}catch(err){console.error(err);offline.base=null;w=offline(q,true);note='AI unavailable ('+err.message+'). Showing the offline demo world.'}
     $('#home').classList.add('leaving');
@@ -306,7 +326,7 @@ async function follow_(){
 function leave(){if(snd){snd.stop();snd=null}endTalk();document.exitPointerLock?.();W=null;$('#world').classList.add('hidden');$('#home').classList.remove('hidden','leaving');hist=[];offline.base=null;$('#card').classList.add('hidden');$('#futures').classList.add('hidden')}
 $('#enter').onclick=enter;$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();enter()}};
 $('#send').onclick=follow_;$('#fq').onkeydown=e=>{if(e.key==='Enter')follow_();else if(e.key==='Escape'){$('#fq').blur();endTalk();showCard(near)}};
-$('#exit').onclick=leave;$('#ibtn').onclick=()=>{ideas=!ideas;$('#sug').classList.toggle('hidden',!ideas);$('#acts').classList.toggle('hidden',!ideas)};$('#mbtn').onclick=()=>$('#ins').classList.toggle('hidden');$('#snd').onclick=()=>{muted=!muted;$('#snd').textContent=muted?'🔇':'🔊';sound(ptype)};$('#endtalk').onclick=()=>{endTalk();showCard(near)};$('#fbtn').onclick=()=>$('#futures').classList.toggle('hidden');
+$('#exit').onclick=leave;$('#ibtn').onclick=()=>{ideas=!ideas;$('#sug').classList.toggle('hidden',!ideas);$('#acts').classList.toggle('hidden',!ideas)};$('#ins').onclick=e=>{const b=e.target.closest('button[data-t]');if(b){insTab=b.dataset.t;drawIns();return}const c=e.target.closest('.cd');if(c&&!busy){endTalk();$('#fq').value='How would this change everyday life for ordinary people in terms of '+c.dataset.area+'? Give me the concrete details.';follow_()}};$('#mbtn').onclick=()=>$('#ins').classList.toggle('hidden');$('#snd').onclick=()=>{muted=!muted;$('#snd').textContent=muted?'🔇':'🔊';sound(ptype)};$('#endtalk').onclick=()=>{endTalk();showCard(near)};$('#fbtn').onclick=()=>$('#futures').classList.toggle('hidden');
 const mode=()=>{$('#mode').textContent=live()?'Live AI is on.':'Offline demo mode: no AI key set.'};
 $('#cfg').onclick=()=>{$('#k').value=store.get('wi_key');$('#m').value=store.get('wi_model');$('#e').value=store.get('wi_ep');$('#dlg').showModal()};
 $('#cx').onclick=()=>$('#dlg').close();
