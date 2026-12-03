@@ -31,6 +31,7 @@ h1{font-size:clamp(3rem,12vw,8rem);font-weight:700;letter-spacing:-.05em;margin:
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9;pointer-events:none}
 #card{position:fixed;left:50%;top:92px;transform:translateX(-50%);width:min(430px,calc(100% - 28px));background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:14px 16px;backdrop-filter:blur(12px)}
 #card p{margin:6px 0 10px;line-height:1.45}#card button{background:none;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:.85rem}
+#ins{position:fixed;left:14px;top:74px;width:min(360px,calc(100% - 28px));max-height:calc(100vh - 190px);overflow:auto;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:14px;backdrop-filter:blur(12px);font-size:.85rem}#ins b{display:block;margin:12px 0 6px}#ins b:first-child{margin-top:0}#ins ul{margin:0;padding-left:18px;line-height:1.45}#ins .lg{display:flex;flex-wrap:wrap;gap:10px;font-size:.75rem;margin-top:4px}#ins .lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}#ins small{color:var(--mut)}
 #futures{position:fixed;right:14px;top:74px;width:min(320px,calc(100% - 28px));max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
 #futures div{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:.9rem;line-height:1.4;backdrop-filter:blur(10px)}#futures b{display:block;margin-bottom:3px}
 .dock{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(780px,calc(100% - 20px));display:flex;flex-direction:column;gap:8px}
@@ -57,8 +58,8 @@ dialog label{display:block;margin:12px 0 4px;font-size:.88rem;color:var(--mut)}d
 </section>
 <section id="world" class="hidden">
   <canvas id="cv" aria-label="3D world. Use W A S D to move, mouse or drag to look."></canvas><div id="cross"></div>
-  <div class="hud"><button class="pill" id="exit">Leave world</button><div id="wt"></div><button class="pill" id="fbtn">Possible futures</button><button class="pill" id="mbtn" aria-label="Show world stats">📊</button><button class="pill" id="snd" aria-label="Toggle sound">🔊</button><div class="pill hidden" id="meters"></div></div>
-  <div id="futures" class="hidden"></div><div id="card" class="hidden"></div>
+  <div class="hud"><button class="pill" id="exit">Leave world</button><div id="wt"></div><button class="pill" id="fbtn">Possible futures</button><button class="pill" id="mbtn" aria-label="Show facts and graphs">📊 Facts &amp; graphs</button><button class="pill" id="snd" aria-label="Toggle sound">🔊</button><div class="pill hidden" id="meters"></div></div>
+  <div id="ins" class="hidden"></div><div id="futures" class="hidden"></div><div id="card" class="hidden"></div>
   <div class="dock"><div id="log" aria-live="polite"></div><div class="chips hidden" id="sug"></div><div class="chips hidden" id="acts"></div>
     <div class="row"><button class="pill hidden" id="endtalk">End chat</button><button class="pill" id="ibtn" aria-label="Show ideas and actions">💡</button><div class="pad"><button id="F" aria-label="Walk forward">▲</button><button id="B" aria-label="Walk back">▼</button></div>
       <div class="ask"><input id="fq" placeholder="Ask something inside this world…" aria-label="Follow-up question"><button class="go" id="send">Ask</button></div></div></div>
@@ -80,9 +81,10 @@ EX.forEach(t=>{const b=document.createElement('button');b.className='chip';b.tex
 /* ---------- AI ---------- */
 const SYS=`You are the engine of "What If?", an alternate-reality simulator. The visitor poses a what-if and then WALKS INSIDE the resulting 3D world in first person. Reply with ONLY one JSON object, no markdown:
 {"title":"short world name","narration":"2-4 vivid second-person present-tense sentences","sky":["#top","#horizon"],"ground":"#hex","accent":"#hex","particles":"none|rain|snow|embers|stars|dust|glitch|fireflies","darkness":0-1,
+"facts":["3-4 concrete key facts or estimated statistics about this scenario, each under 110 chars"],
 "scenarios":[{"label":"Best case","text":"..."},{"label":"Most likely","text":"..."},{"label":"Worst case","text":"..."}],
 "props":[{"emoji":"🛏️","label":"short","note":"1-2 sentences on a concrete consequence"}] (4-6),
-"npcs":[{"emoji":"🧑‍🔬","name":"first name","line":"1-2 sentences, first person, in character"}] (2-3),
+"npcs":[{"emoji":"🧑‍🔬","name":"first name","line":"1-2 sentences, first person, in character","situation":"their thought cloud: the specific problem they face right now, max 70 chars"}] (2-3),
 "meters":[{"name":"Economy","value":0-100}] (3-4),
 "setting":"city|forest|desert|ocean|snow|space|ruins|farm|hills","sun":"one emoji in the sky e.g. ☀️🌙🪐🌑 or none","decor":["4-6 scenery emoji that make the place recognisable"],"reactions":[{"name":"exact npc name","line":"that person's own spoken reaction to the visitor's latest message, first person, 1-2 sentences"}] (1-3, different npcs, each with their own opinion),"ask":["3 short, intriguing follow-up questions"]}
 The world must LOOK like the situation (a flood becomes ocean, endless heat becomes desert): choose setting, sun, decor, colors and particles to match. Be concrete, plausible and surprising: second-order effects, winners and losers. For follow-ups the visitor stands inside the same world: answer in the narration, then evolve the world (props, npcs, meters, mood) to reflect what changed. Stay consistent: keep the title, recurring npcs and props unless the answer changes them, and move meters by realistic amounts from their previous values. For time jumps show the changed society (new props, older npcs, different sky). For crises show real damage and how people cope. Keep every string under 200 characters so the JSON is never truncated. Always answer the visitor's question directly and concretely in the narration, and never tell them to go somewhere or visit something: the people react to them where they stand. Never break character and never output anything except the JSON object.`;
@@ -115,11 +117,11 @@ const TH=[
   [['🌀','The ripple','Small changes spread. Every system adapts differently.'],['🏘️','New neighborhoods','People rearrange their lives around the new normal.'],['📈','Winners board','Some industries boom overnight.'],['🕯️','Old ways','A few people keep the old routines alive.']],
   [['🧑‍🌾','Ines','At first it was chaos. Now it is just Tuesday.'],['🧒','Kofi','I do not remember how it used to be, and I like it.']],[['Change',80],['Stability',40],['Hope',58]]]]];
 function offline(q,first){
-  if(!first&&offline.base){const b={...offline.base};b.narration=`You ask: "${q}". The air shifts. Every answer here is a trade-off, and someone nearby has a strong opinion about it.`;b.reactions=(b.npcs||[]).map(n=>({name:n.name,line:`About "${q}"? ${n.line}`}));b.props=[...b.props.slice(1),{emoji:'🔔',label:'Unexpected echo',note:'Your question sends ripples through the neighborhood.'}];return b}
+  if(!first&&offline.base){const b={...offline.base};b.narration=`You ask: "${q}". The air shifts. Every answer here is a trade-off, and someone nearby has a strong opinion about it.`;b.meters=(W&&W.meters?W.meters:b.meters).map(m=>({...m,value:Math.max(5,Math.min(95,m.value+Math.round((Math.random()-.5)*36)))}));b.reactions=(b.npcs||[]).map(n=>({name:n.name,line:`About "${q}"? ${n.line}`}));b.props=[...b.props.slice(1),{emoji:'🔔',label:'Unexpected echo',note:'Your question sends ripples through the neighborhood.'}];return b}
   const t=TH.find(x=>x[0].test(q))[1];
   const w={title:t[0],narration:`You step out into a world where it really happened: "${q}". Look around, walk, and talk to the people who live here.`,sky:t[1],ground:t[2],accent:t[3],particles:t[4],darkness:t[5],setting:t[6],sun:t[7],decor:t[8],ask:t[9],
    scenarios:[{label:'Best case',text:'Society adapts fast and the benefits outweigh the disruption.'},{label:'Most likely',text:'A messy decade of adjustment: clear winners, clear losers, new habits that stick.'},{label:'Worst case',text:'Change outpaces institutions. Inequality and instability grow before anyone can respond.'}],
-   props:t[10].map(a=>({emoji:a[0],label:a[1],note:a[2]})),npcs:t[11].map(a=>({emoji:a[0],name:a[1],line:a[2]})),meters:t[12].map(a=>({name:a[0],value:a[1]}))};
+   facts:t[10].slice(0,4).map(a=>a[1]+': '+a[2]),props:t[10].map(a=>({emoji:a[0],label:a[1],note:a[2]})),npcs:t[11].map(a=>({emoji:a[0],name:a[1],line:a[2]})),meters:t[12].map(a=>({name:a[0],value:a[1]}))};
   offline.base=w;return w;
 }
 
@@ -180,14 +182,15 @@ function setWorld(w){
   /* emoji scenery billboards */
   const dc=[].concat(w.decor||['🌳']);for(let i=0;i<24;i++){const a=rnd()*6.283,r=14+rnd()*90,x=Math.cos(a)*r,z=Math.sin(a)*r,s=4+rnd()*7,d=spr(dc[i%dc.length],s);d.position.set(x,H(x,z)+s*.45,z);G.add(d)}
   /* props + people */
-  const items=[],pr=(w.props||[]).map(p=>({k:'prop',e:p.emoji,name:p.label,text:p.note})),np=(w.npcs||[]).map(p=>({k:'npc',e:p.emoji,name:p.name,text:p.line}));
+  const items=[],pr=(w.props||[]).map(p=>({k:'prop',e:p.emoji,name:p.label,text:p.note})),np=(w.npcs||[]).map(p=>({k:'npc',e:p.emoji,name:p.name,text:p.line,sit:p.situation||String(p.line||'').split(/[.?!]/)[0].slice(0,70)}));
   while(pr.length||np.length){if(pr.length)items.push(pr.shift());if(np.length)items.push(np.shift());if(pr.length)items.push(pr.shift())}
   ents=items.map((o,i)=>{const a=-Math.PI/2+i/items.length*6.283,r=9+(i%3)*4.5,x=Math.cos(a)*r,z=Math.sin(a)*r,y=H(x,z),g=new THREE.Group();g.position.set(x,y,z);
     if(o.k==='npc'){const col=new THREE.Color().setHSL(rnd(),.5,.45),b=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,1.2,10),M(col)),hd=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),M(0xe8c4a0));b.position.y=.6;hd.position.y=1.5;
-      const em=spr(o.e,1.3);em.position.y=2.5;const l=lab(o.name);l.position.y=3.3;g.add(b,hd,em,l);o.em=em}
+      const l=lab(o.name);l.position.y=2.5;g.add(b,hd,l)}
     else{const pd=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.1,.5,16),M(dark,ac)),bm=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,9,6),new THREE.MeshBasicMaterial({color:ac,transparent:true,opacity:.35}));
       bm.position.y=4.5;const em=spr(o.e,3.2);em.position.y=2.6;const l=lab(o.name);l.position.y=4.6;g.add(pd,bm,em,l);o.em=em}
     G.add(g);return Object.assign(o,{g,x,z,y,hx:x,hz:z,ph:rnd()*6})});
+  ents.forEach(e=>{if(e.k==='npc')setCloud(e,e.sit,false)});
   /* weather */
   ptype=w.particles||'none';if(pts)pts.geometry.dispose();
   const pa2=[];for(let i=0;i<900;i++)pa2.push((rnd()-.5)*60,rnd()*28-8,(rnd()-.5)*60);
@@ -195,17 +198,34 @@ function setWorld(w){
   const ps={rain:[0xaaccff,.14],snow:[0xffffff,.28],embers:[0xff8a3c,.22],dust:[0xffffff,.14],fireflies:[ac,.34],glitch:[ac,.4],stars:[0xffffff,.16]}[ptype]||[0,0];
   pts=new THREE.Points(pg,new THREE.PointsMaterial({color:ps[0],size:ps[1],transparent:true,opacity:.8,depthWrite:false}));pts.visible=ptype!=='none';pts.frustumCulled=false;G.add(pts);
   /* UI */
-  hud();sug(w.ask);sound(ptype);
+  hud();sug(w.ask);sound(ptype);snap();drawIns();
   const mt=$('#meters');mt.replaceChildren();(w.meters||[]).slice(0,4).forEach(x=>{const r=document.createElement('div');r.className='m';const nm=document.createElement('span');nm.textContent=x.name;const b=document.createElement('b'),i=document.createElement('i');i.style.width='0%';b.append(i);r.append(nm,b);mt.append(r);requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.width=Math.max(0,Math.min(100,x.value))+'%'))});
   const f=$('#futures');f.replaceChildren();(w.scenarios||[]).forEach(s=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=s.label;d.append(b,document.createTextNode(s.text));f.append(d)});
 }
+let HIST=[];const PAL=['#7de2ff','#ffb454','#9dff8a','#ff7aa8'],esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function snap(){const ms=(W.meters||[]).slice(0,4);if(!HIST.length)HIST.push({v:{}});HIST.push({v:Object.fromEntries(ms.map(m=>[m.name,+m.value]))})}
+function pulse(){const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
+function delta(j,n){if(j.situation)n.sit=String(j.situation).slice(0,80);
+  if(Array.isArray(j.meters))j.meters.forEach(m=>{const x=(W.meters||[]).find(a=>String(a.name).toLowerCase()===String(m.name).toLowerCase());if(x&&isFinite(+m.value))x.value=Math.max(0,Math.min(100,Math.round(+m.value)))});
+  if(j.fact)(W.facts=W.facts||[]).push(String(j.fact).slice(0,120));snap();drawIns();pulse()}
+function drawIns(){const ms=(W.meters||[]).slice(0,4),cur=HIST[HIST.length-1]||{v:{}},val=(h,n)=>h.v[n]??50;
+  let h='<b>Key facts</b><ul>'+(W.facts||[]).slice(-6).map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul><b>This world vs a normal one</b><svg viewBox="0 0 340 '+ms.length*40+'" width="100%">';
+  ms.forEach((m,i)=>{const y=i*40,v=val(cur,m.name);h+=`<text x="0" y="${y+11}" fill="#cfd6ff" font-size="12">${esc(m.name)}</text><rect x="0" y="${y+16}" width="155" height="7" rx="3" fill="#ffffff30"/><rect x="0" y="${y+26}" width="${v*3.1}" height="9" rx="4" fill="${PAL[i]}"/><text x="${v*3.1+6}" y="${y+34}" fill="#fff" font-size="12">${v}</text>`});
+  const n=HIST.length,X=i=>30+i*300/Math.max(1,n-1),Y=v=>120-v*1.1;
+  h+='</svg><small>grey bar = normal world (50)</small><b>Change over time (each question)</b><svg viewBox="0 0 340 140" width="100%">';
+  [0,50,100].forEach(g=>h+=`<line x1="30" x2="330" y1="${Y(g)}" y2="${Y(g)}" stroke="#ffffff25"/><text x="0" y="${Y(g)+4}" fill="#9aa3d0" font-size="10">${g}</text>`);
+  ms.forEach((m,i)=>{h+=`<polyline points="${HIST.map((s,k)=>X(k)+','+Y(val(s,m.name))).join(' ')}" fill="none" stroke="${PAL[i]}" stroke-width="2.5"/>`;HIST.forEach((s,k)=>h+=`<circle cx="${X(k)}" cy="${Y(val(s,m.name))}" r="3.5" fill="${PAL[i]}"/>`)});
+  $('#ins').innerHTML=h+'</svg><div class="lg">'+ms.map((m,i)=>`<span><i style="background:${PAL[i]}"></i>${esc(m.name)}</span>`).join('')+'</div>'}
 function sug(l){const g=$('#sug');g.replaceChildren();(l||[]).slice(0,3).forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{$('#fq').value=t;follow_()};g.append(b)})}
-function say(e,t,ms=6500){if(!e)return;if(e.sb){e.g.remove(e.sb);e.sb.material.map.dispose();e.sb.material.dispose();clearTimeout(e.sbT)}
-  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');x.font='600 25px sans-serif';const L=[];let l='';
-  for(const w of String(t).split(' ')){if(x.measureText(l+w).width>450){L.push(l);l=''}l+=w+' '}L.push(l);const ls=L.slice(0,5),h=ls.length*33+26;
-  x.fillStyle='rgba(8,9,20,.85)';x.fillRect(20,246-h,472,h);x.strokeStyle='rgba(255,255,255,.4)';x.strokeRect(20,246-h,472,h);x.fillStyle='#fff';x.textAlign='center';ls.forEach((a,i)=>x.fillText(a.trim(),256,246-h+40+i*33));
-  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));m.scale.set(6,3,1);m.position.y=5.5;e.g.add(m);e.sb=m;e.greeted=true;
-  e.sbT=setTimeout(()=>{if(e.sb===m){e.g.remove(m);e.sb=null}},ms)}
+function drawCloud(t,sp){const c=document.createElement('canvas');c.width=512;c.height=340;const x=c.getContext('2d');x.font='600 27px sans-serif';const L=[];let l='';
+  for(const w of String(t).split(' ')){if(x.measureText(l+w).width>330){L.push(l);l=''}l+=w+' '}L.push(l);const ls=L.slice(0,5),h=ls.length*34,cy=140,rx=215,ry=Math.min(118,Math.max(70,h/2+34)),pt=[];
+  for(let i=0;i<14;i++){const a=i/14*6.283;pt.push([256+Math.cos(a)*rx*.8,cy+Math.sin(a)*ry*.8,44])}pt.push([236,cy+ry+24,15],[220,cy+ry+52,9]);
+  const dr=f=>{pt.forEach(q=>{x.beginPath();x.arc(q[0],q[1],q[2],0,6.283);f()});x.beginPath();x.ellipse(256,cy,rx*.85,ry*.85,0,0,6.283);f()};
+  x.strokeStyle='#4a5b85';x.lineWidth=8;dr(()=>x.stroke());x.fillStyle=sp?'#ffffff':'#e3ecff';dr(()=>x.fill());
+  x.fillStyle='#14182e';x.textAlign='center';ls.forEach((a,i)=>x.fillText(a.trim(),256,cy-h/2+27+i*34));return c}
+function setCloud(e,t,sp){if(e.cl){e.g.remove(e.cl);e.cl.material.map.dispose();e.cl.material.dispose()}
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(drawCloud(t,sp)),transparent:true,depthWrite:false,fog:false}));m.scale.set(7.5,5,1);m.position.y=5.3;e.g.add(m);e.cl=m}
+function say(e,t,ms=9000){if(!e)return;setCloud(e,t,true);e.greeted=true;clearTimeout(e.sbT);e.sbT=setTimeout(()=>setCloud(e,e.sit,false),ms)}
 function react(w){const ns=ents.filter(x=>x.k==='npc');(w.reactions||[]).forEach((r,i)=>setTimeout(()=>{const e=ns.find(x=>x.name.toLowerCase()===String(r.name).toLowerCase())||ns[i%ns.length];if(!e||!r.line)return;say(e,r.line);log(e.name+': '+r.line)},1400+i*2600))}
 function hud(){const wt=$('#wt');wt.textContent=(W.title||'Untitled world');const s=document.createElement('small');s.textContent=`${found.size}/${ents.length} found · WASD move · click to interact`;wt.append(s)}
 function log(text,cls=''){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;$('#log').append(d);while($('#log').children.length>3)$('#log').firstChild.remove();setTimeout(()=>{d.style.transition='opacity 1.5s';d.style.opacity=0;setTimeout(()=>d.remove(),1600)},16000);return d}
@@ -247,9 +267,9 @@ function frame(ms){requestAnimationFrame(frame);const dt=Math.min(.05,(ms-last)/
   const mv=v||sd;cam.position.set(P.x,Math.max(H(P.x,P.z),W.setting==='ocean'?0:-9)+1.7+(mv?Math.sin(T*11)*.07:Math.sin(T*1.5)*.02),P.z);cam.rotation.set(P.pitch,P.yaw,0);
   follow.forEach(o=>o.position.copy(cam.position));
   let nd=11,nn=null;
-  for(const e of ents){if(e.k==='npc'){const dp=Math.hypot(P.x-e.x,P.z-e.z);if(dp<22&&dp>3.5){const k=2.4*dt/dp;e.hx+=(P.x-e.x)*k;e.hz+=(P.z-e.z)*k}
+  for(const e of ents){if(e.k==='npc'){const dp=Math.hypot(P.x-e.x,P.z-e.z);if(dp<24&&dp>7.5){const k=2.4*dt/dp;e.hx+=(P.x-e.x)*k;e.hz+=(P.z-e.z)*k}
       e.amp=(e.amp??2.2)+((dp<22?.4:2.2)-(e.amp??2.2))*dt*2;e.x=e.hx+Math.sin(T*.35+e.ph)*e.amp;e.z=e.hz+Math.cos(T*.3+e.ph)*e.amp;
-      if(dp<6&&!e.greeted){e.greeted=true;say(e,e.text);log(e.name+': '+e.text);if(!found.has(e.name)){found.add(e.name);hud()}}e.g.position.set(e.x,H(e.x,e.z),e.z);e.g.rotation.y=Math.atan2(P.x-e.x,P.z-e.z)}else e.em.position.y=2.6+Math.sin(T*1.6+e.ph)*.35;
+      if(dp<10&&!e.greeted){e.greeted=true;say(e,e.text);log(e.name+': '+e.text);if(!found.has(e.name)){found.add(e.name);hud()}}if(e.cl)e.cl.position.y=5.3+Math.sin(T*1.2+e.ph)*.15;e.g.position.set(e.x,H(e.x,e.z),e.z);e.g.rotation.y=Math.atan2(P.x-e.x,P.z-e.z)}else e.em.position.y=2.6+Math.sin(T*1.6+e.ph)*.35;
     const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<nd){nd=d;nn=e}}
   if(nn!==near){near=nn;if(near&&!found.has(near.name)){found.add(near.name);hud();log('Discovered: '+near.name,'sys')}if(!talking)showCard(near)}
   if(talking&&Math.hypot(talking.x-P.x,talking.z-P.z)>12){endTalk();showCard(near)}
@@ -264,11 +284,11 @@ requestAnimationFrame(frame);
 
 /* ---------- flow ---------- */
 let busy=false;
-async function enter(){
+async function enter(){HIST=[];
   const q=$('#q').value.trim();if(!q||busy)return;busy=true;$('#enter').disabled=true;$('#enter').textContent='Building…';
   try{let w,note='';try{w=await ai(q,true)}catch(err){console.error(err);offline.base=null;w=offline(q,true);note='AI unavailable ('+err.message+'). Showing the offline demo world.'}
     $('#home').classList.add('leaving');
-    setTimeout(()=>{$('#home').classList.add('hidden');$('#world').classList.remove('hidden');rs();P.x=0;P.z=0;P.yaw=0;P.pitch=0;found=new Set();endTalk();setWorld(w);
+    setTimeout(()=>{$('#home').classList.add('hidden');$('#world').classList.remove('hidden');rs();P.x=0;P.z=0;P.yaw=0;P.pitch=0;found=new Set();endTalk();setWorld(w);$('#ins').classList.remove('hidden');
       $('#log').replaceChildren();log(q,'me');log(w.narration||'');if(note)log(note,'sys');react(w);$('#flash').classList.add('on')},700);
   }finally{busy=false;$('#enter').disabled=false;$('#enter').textContent='Enter world'}
 }
@@ -276,8 +296,8 @@ async function follow_(){
   const q=$('#fq').value.trim();if(!q||busy)return;busy=true;$('#fq').value='';log(q,'me');if(!talking)$('#fq').blur();
   if(talking){const n=talking,t=log(n.name+' is thinking…','sys');
     try{let r;if(!live())r=['Honestly? '+n.text,'Ask me again once you have seen more of this place.','I would say more, but the demo has no AI key. Add one in Settings.'][Math.random()*3|0];
-      else{n.h=(n.h||[]).slice(-8);r=await call(`You are ${n.name} ${n.e}, a person living in the alternate world "${W.title}". ${W.narration} You first said: "${n.text}". Things around you: ${ents.filter(x=>x.k==='prop').map(x=>x.name).join(', ')}. State of the world: ${(W.meters||[]).map(m=>m.name+' '+m.value).join(', ')}. You have a distinct personality, strong opinions and one private worry. Stay in character, first person, 1-3 short vivid sentences with concrete details of this world, sometimes ask the visitor a question back, never mention being an AI, no markdown.`,n.h.concat({role:'user',content:q}),300);n.h.push({role:'user',content:q},{role:'assistant',content:r})}
-      t.remove();log(n.name+': '+r);n.said=r;say(n,r);showCard(n)}catch(err){t.textContent='Could not reach the AI: '+err.message}finally{busy=false}return}
+      else{n.h=(n.h||[]).slice(-8);r=await call(`You are ${n.name} ${n.e}, a person living in the alternate world "${W.title}". ${W.narration} You first said: "${n.text}". Things around you: ${ents.filter(x=>x.k==='prop').map(x=>x.name).join(', ')}. State of the world: ${(W.meters||[]).map(m=>m.name+' '+m.value).join(', ')}. You have a distinct personality, strong opinions and one private worry. Stay in character, first person, 1-3 short vivid sentences with concrete details of this world, sometimes ask the visitor a question back, never mention being an AI. Reply ONLY as JSON: {"reply":"your spoken words","situation":"your updated thought cloud, max 70 chars","meters":[{"name":"an existing meter","value":0-100}],"fact":"one new concrete fact your words reveal, max 110 chars, or empty"} (meters only for what your words change, may be empty).`,n.h.concat({role:'user',content:q}),450);let j=null;try{j=pj(r)}catch(e){}if(j&&j.reply)r=String(j.reply);else j=null;n.h.push({role:'user',content:q},{role:'assistant',content:r});if(j)delta(j,n)}
+      t.remove();log(n.name+': '+r);if(!live()&&W.meters&&W.meters[0])delta({situation:r.split(/[.?!]/)[0].slice(0,70),meters:[{name:W.meters[0].name,value:W.meters[0].value+Math.round((Math.random()-.5)*30)}]},n);n.said=r;say(n,r);showCard(n)}catch(err){t.textContent='Could not reach the AI: '+err.message}finally{busy=false}return}
   const w8=log('The world is reshaping…','sys');
   try{let w;try{w=await ai(q,false)}catch(err){console.error(err);w=offline(q,false);log('AI unavailable ('+err.message+'). Using offline mode.','sys')}
     w8.remove();near=null;setWorld(w);log(w.narration||'');react(w);const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
@@ -286,7 +306,7 @@ async function follow_(){
 function leave(){if(snd){snd.stop();snd=null}endTalk();document.exitPointerLock?.();W=null;$('#world').classList.add('hidden');$('#home').classList.remove('hidden','leaving');hist=[];offline.base=null;$('#card').classList.add('hidden');$('#futures').classList.add('hidden')}
 $('#enter').onclick=enter;$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();enter()}};
 $('#send').onclick=follow_;$('#fq').onkeydown=e=>{if(e.key==='Enter')follow_();else if(e.key==='Escape'){$('#fq').blur();endTalk();showCard(near)}};
-$('#exit').onclick=leave;$('#ibtn').onclick=()=>{ideas=!ideas;$('#sug').classList.toggle('hidden',!ideas);$('#acts').classList.toggle('hidden',!ideas)};$('#mbtn').onclick=()=>$('#meters').classList.toggle('hidden');$('#snd').onclick=()=>{muted=!muted;$('#snd').textContent=muted?'🔇':'🔊';sound(ptype)};$('#endtalk').onclick=()=>{endTalk();showCard(near)};$('#fbtn').onclick=()=>$('#futures').classList.toggle('hidden');
+$('#exit').onclick=leave;$('#ibtn').onclick=()=>{ideas=!ideas;$('#sug').classList.toggle('hidden',!ideas);$('#acts').classList.toggle('hidden',!ideas)};$('#mbtn').onclick=()=>$('#ins').classList.toggle('hidden');$('#snd').onclick=()=>{muted=!muted;$('#snd').textContent=muted?'🔇':'🔊';sound(ptype)};$('#endtalk').onclick=()=>{endTalk();showCard(near)};$('#fbtn').onclick=()=>$('#futures').classList.toggle('hidden');
 const mode=()=>{$('#mode').textContent=live()?'Live AI is on.':'Offline demo mode: no AI key set.'};
 $('#cfg').onclick=()=>{$('#k').value=store.get('wi_key');$('#m').value=store.get('wi_model');$('#e').value=store.get('wi_ep');$('#dlg').showModal()};
 $('#cx').onclick=()=>$('#dlg').close();
